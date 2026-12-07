@@ -7,3 +7,6 @@ dist/
 
 # generated from vendor/mylingo by scripts/sync-content.mjs
 public/content/
+
+# browser check screenshots (scripts/e2e)
+e2e-out/

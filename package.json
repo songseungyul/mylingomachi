@@ -11,12 +11,15 @@
     "prebuild": "npm run sync-content",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e": "node scripts/e2e/walk-and-talk.mjs",
+    "e2e:mobile": "node scripts/e2e/walk-and-talk.mjs http://localhost:5173/ --mobile"
   },
   "dependencies": {
     "phaser": "^4.2.1"
   },
   "devDependencies": {
+    "puppeteer-core": "^24.43.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   }
