@@ -20,6 +20,7 @@
 
 - **Mylingo 콘텐츠의 원본은 Mylingo 저장소**다. `vendor/mylingo`(git submodule)는 읽기 전용으로 쓰고 여기서 고치지 않는다. Mylingo 문장을 고치려면 Mylingo에서 고치고 그쪽 검증 도구(`tools/validate_content.py`)를 통과시킨 뒤 푸시 → `git submodule update --remote vendor/mylingo`
 - **여행 장면 전용 회화**(입국 심사·세관·렌터카·숙소 체크인·초밥집·유후인·골프장·타워 매표소·바닷가 식당·이자카야)는 Mylingo에 없어서 `content/trip/ja.json`에 둔다(Mylingo 형식, 유닛 id `trip-fukuoka`, 회화 id `trip-dN`, 문장 id `trip.*`). `kana`로 쓰고 `npm run build-trip`을 돌리면 Mylingo의 도구(`vendor/mylingo/tools`)로 `pron`·`tts`를 채우고 검사한다. 한글 발음을 손으로 쓰지 않는다. Mylingo에 이미 있는 문장은 그 id를 그대로 가리킨다(예: `u01.arigatou`, `u22.waifaino`)
+- Mylingo 저장소는 비공개라 Vercel 같은 호스팅 빌드는 서브모듈을 못 받는다. 그때 `sync-content.mjs`가 `vendor/mylingo`를 직접 받아온다(서브모듈이 고정한 커밋, 환경변수 `MYLINGO_TOKEN` = Mylingo 읽기 권한 GitHub 토큰)
 - `scripts/sync-content.mjs`가 Mylingo `content/{ja,en}/unit*.json` + `content/trip/ja.json` → `public/content/{ja,en}.json`(생성물, git 제외)로 묶는다. dev/build 전에 자동 실행
 - 콘텐츠 형식: Mylingo의 `docs/레슨-형식.md`. 일본어 항목은 `pron`(한글 발음, 공백=조각), `ja`, `tts`(가나), `ko`(뜻), `avoid`(오답 보기 제외)
 
