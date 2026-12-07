@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#4f46e5" />
+    <title>Mylingo Machi</title>
+    <link rel="icon" type="image/png" href="./icon.png" />
+  </head>
+  <body>
+    <div id="game"></div>
+
+    <header id="hud-top" class="hud">
+      <div class="place-card">
+        <div class="place-ja">駅前</div>
+        <div class="place-ko">에키마에 · 역 앞 거리</div>
+      </div>
+      <div class="hud-right">
+        <div id="progress" class="pill">대화 0/0</div>
+        <label class="pill toggle"><input id="show-ja" type="checkbox" checked /> 일본어 글자</label>
+      </div>
+    </header>
+
+    <div id="hint" class="hud hint">
+      <span class="for-keys">방향키·WASD 또는 화면을 눌러 이동 · 사람 가까이에서 <b>Space</b>로 말 걸기</span>
+      <span class="for-touch">가고 싶은 곳을 눌러 이동 · 사람 가까이에서 말 걸기</span>
+    </div>
+    <button id="talk-button" class="talk-button hidden" type="button">💬 말 걸기</button>
+
+    <section id="dialogue" class="dialogue hidden" aria-live="polite">
+      <div class="dialogue-card">
+        <header class="dialogue-head">
+          <div>
+            <div id="dlg-title" class="dlg-title"></div>
+            <div id="dlg-situation" class="dlg-situation"></div>
+          </div>
+          <button id="dlg-close" class="icon-button" type="button" aria-label="닫기">✕</button>
+        </header>
+        <div id="dlg-log" class="dlg-log"></div>
+        <div id="dlg-panel" class="dlg-panel"></div>
+      </div>
+    </section>
+
+    <div id="loading" class="loading">마을을 준비하고 있어요…</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

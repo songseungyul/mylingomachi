@@ -1,0 +1,23 @@
+{
+  "name": "mylingomachi",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Mylingo Machi: walk a 2D Japanese town and talk to people, using Mylingo's lessons",
+  "type": "module",
+  "scripts": {
+    "sync-content": "node scripts/sync-content.mjs",
+    "predev": "npm run sync-content",
+    "dev": "vite",
+    "prebuild": "npm run sync-content",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "phaser": "^4.2.1"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

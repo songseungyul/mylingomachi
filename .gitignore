@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+
+# generated from vendor/mylingo by scripts/sync-content.mjs
+public/content/

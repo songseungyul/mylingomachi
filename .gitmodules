@@ -1,0 +1,3 @@
+[submodule "vendor/mylingo"]
+	path = vendor/mylingo
+	url = https://github.com/songseungyul/mylingo.git
