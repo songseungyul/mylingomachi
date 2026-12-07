@@ -2,6 +2,9 @@
 // single source of truth) into public/content as one bundle per course.
 //
 //   vendor/mylingo/content/ja/unit*.json  ->  public/content/ja.json
+//   content/trip/ja.json (this app's trip lines, Mylingo's format) is added
+//   to the Japanese bundle as one more unit. Edit it, then run
+//   `npm run build-trip` (Mylingo's own tools fill and check the 한글 발음).
 //
 // Fields the web does not use (conjugated forms, authoring kana) are dropped
 // to keep the download small. Run automatically before `npm run dev/build`.
@@ -33,6 +36,8 @@ for (const course of ['ja', 'en']) {
     .filter((f) => /^unit\d+\.json$/.test(f))
     .sort()
     .map((f) => strip(JSON.parse(readFileSync(join(dir, f), 'utf8'))));
+  const extra = join(root, 'content', 'trip', `${course}.json`);
+  if (existsSync(extra)) units.push(strip(JSON.parse(readFileSync(extra, 'utf8'))));
   const out = join(target, `${course}.json`);
   writeFileSync(out, JSON.stringify({ course, units }));
   const kb = Math.round(readFileSync(out).length / 1024);

@@ -4,28 +4,38 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#4f46e5" />
-    <title>Mylingo Machi</title>
+    <title>Mylingo Machi · 후쿠오카 가족여행</title>
     <link rel="icon" type="image/png" href="./icon.png" />
   </head>
   <body>
     <div id="game"></div>
 
-    <header id="hud-top" class="hud">
-      <div class="place-card">
-        <div class="place-ja">駅前</div>
-        <div class="place-ko">에키마에 · 역 앞 거리</div>
+    <header id="hud-top" class="hud hidden">
+      <div class="hud-left">
+        <div class="place-card">
+          <div id="place-day" class="place-day"></div>
+          <div id="place-ja" class="place-ja" lang="ja"></div>
+          <div id="place-ko" class="place-ko"></div>
+        </div>
+        <details id="quests" class="quests">
+          <summary><span id="quest-count">할 일</span></summary>
+          <ol id="quest-list"></ol>
+        </details>
       </div>
       <div class="hud-right">
-        <div id="progress" class="pill">대화 0/0</div>
-        <label class="pill toggle"><input id="show-ja" type="checkbox" checked /> 일본어 글자</label>
+        <button id="settings-button" class="pill icon" type="button" aria-label="설정">⚙️</button>
       </div>
     </header>
 
-    <div id="hint" class="hud hint">
-      <span class="for-keys">방향키·WASD 또는 화면을 눌러 이동 · 사람 가까이에서 <b>Space</b>로 말 걸기</span>
-      <span class="for-touch">가고 싶은 곳을 눌러 이동 · 사람 가까이에서 말 걸기</span>
+    <div id="hint" class="hud hint hidden">
+      <span class="for-keys">방향키·WASD 또는 바닥을 눌러 이동 · 사람을 누르거나 가까이에서 <b>Space</b>로 말 걸기</span>
+      <span class="for-touch">가고 싶은 곳이나 사람을 눌러요</span>
     </div>
-    <button id="talk-button" class="talk-button hidden" type="button">💬 말 걸기</button>
+    <div class="action-bar">
+      <button id="talk-button" class="talk-button hidden" type="button">💬 말 걸기</button>
+      <button id="exit-button" class="exit-button hidden" type="button"></button>
+    </div>
+    <div id="toast" class="toast hidden"></div>
 
     <section id="dialogue" class="dialogue hidden" aria-live="polite">
       <div class="dialogue-card">
@@ -41,7 +51,60 @@
       </div>
     </section>
 
-    <div id="loading" class="loading">마을을 준비하고 있어요…</div>
+    <section id="title" class="screen hidden">
+      <div class="screen-card">
+        <div class="title-kicker">Mylingo Machi</div>
+        <h1 class="title-main">후쿠오카 가족여행</h1>
+        <p class="title-sub">공항에 내려 초밥집, 유후인, 골프장, 후쿠오카 타워를 거쳐 마지막 밤 이자카야까지.<br />만나는 사람들과 <b>직접 일본어로 말하며</b> 여행해요.</p>
+        <ol id="route" class="route"></ol>
+        <div class="mic-test">
+          <button id="mic-test" class="secondary" type="button">🎤 마이크 확인하기</button>
+          <div id="mic-test-result" class="mic-test-result">말하기는 마이크로 해요. 먼저 한 번 확인해 두면 대화 중에 마이크가 저절로 켜져요.</div>
+        </div>
+        <div class="title-actions">
+          <button id="start-button" class="primary big" type="button">여행 시작</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="travel" class="travel hidden">
+      <div class="travel-card">
+        <div id="travel-day" class="travel-day"></div>
+        <div id="travel-ja" class="travel-ja" lang="ja"></div>
+        <div id="travel-ko" class="travel-ko"></div>
+        <ol id="travel-route" class="route small"></ol>
+        <p id="travel-text" class="travel-text"></p>
+      </div>
+    </section>
+
+    <section id="settings" class="screen hidden">
+      <div class="screen-card">
+        <div class="sheet-head">
+          <h2>설정</h2>
+          <button id="settings-close" class="icon-button" type="button" aria-label="닫기">✕</button>
+        </div>
+        <label class="setting"><input id="set-pron" type="checkbox" /> <span><b>한글 발음 바로 보이기</b><br /><small>끄면 내 차례에 뜻만 보이고, 발음은 💡를 눌러야 보여요 (도전 모드)</small></span></label>
+        <label class="setting"><input id="set-ja" type="checkbox" /> <span><b>일본어 글자 보이기</b><br /><small>한글 발음 아래에 일본어 원문</small></span></label>
+        <label class="setting"><input id="set-mic" type="checkbox" /> <span><b>내 차례에 마이크 저절로 켜기</b><br /><small>마이크를 한 번 허용한 뒤부터</small></span></label>
+        <h3>장소 바로 가기</h3>
+        <ol id="jump-list" class="jump-list"></ol>
+        <button id="reset-button" class="link-button danger" type="button">처음부터 다시 여행하기</button>
+      </div>
+    </section>
+
+    <section id="ending" class="screen hidden">
+      <div class="screen-card">
+        <div class="title-kicker">おつかれさまでした!</div>
+        <h1 class="title-main">후쿠오카 여행 완료 🎉</h1>
+        <p id="ending-stats" class="title-sub"></p>
+        <div class="title-actions">
+          <button id="ending-stay" class="secondary" type="button">텐진 더 돌아다니기</button>
+          <button id="ending-again" class="primary" type="button">처음부터 다시</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="loading" class="loading">여행을 준비하고 있어요…</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

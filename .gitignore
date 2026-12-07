@@ -10,3 +10,6 @@ public/content/
 
 # browser check screenshots (scripts/e2e)
 e2e-out/
+
+# personal trip photos (reference only, never published)
+photo/

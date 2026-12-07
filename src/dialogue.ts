@@ -1,10 +1,13 @@
-// Conversation window shown over the town (HTML, so Korean and Japanese text
-// render sharply and buttons are easy to tap). Same flow as Mylingo's
-// dialogue screen: the other person speaks (voice + 한글 발음 + 뜻), and on
-// "my" turns the learner picks what to say from four options.
+// The conversation window (HTML over the 3D world, so Korean and Japanese
+// render sharply). The other person speaks (voice + 한글 발음 + 뜻); on my
+// turn I answer out loud into the microphone and the recognizer checks it
+// (same rule as Mylingo's speaking check). If the microphone cannot be used,
+// or after a few misses, I can pick the answer from four options instead.
 import { type Course, type Dialogue, type Item, distractors, jaDisplay } from './content';
+import { canListen, listenOnce, stopListening, whyNoMic } from './listen';
+import { spokenCorrectly } from './match';
 import { progress } from './progress';
-import { speak, stopSpeaking } from './speech';
+import { pause, speak, stopSpeaking } from './speech';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -13,27 +16,59 @@ export interface DialogueResult {
   accuracy: number;
 }
 
+export interface Speaker {
+  name: string;
+  pitch?: number;
+}
+
+type TurnResult = { how: 'spoken'; heard: string } | { how: 'chosen'; correct: boolean } | { how: 'missed' };
+
+const MAX_TRIES = 3;
+
 export class DialogueWindow {
   private readonly root = $('dialogue');
   private readonly log = $('dlg-log');
   private readonly panel = $('dlg-panel');
-  private closed = false;
+  private closed = true;
   private resolve: ((r: DialogueResult) => void) | null = null;
+  private speaker: Speaker = { name: '' };
+  /** Space / Enter do whatever the panel offers right now. */
+  private keyAction: (() => void) | null = null;
+  /** The microphone worked once this visit: later turns may start listening by themselves. */
+  private micWorked = false;
+  /** The microphone is blocked or missing: answer by choosing. */
+  private micBroken = !canListen();
 
   constructor(private readonly course: Course) {
     $('dlg-close').addEventListener('click', () => this.close(false, 0));
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !this.root.classList.contains('hidden')) this.close(false, 0);
+      if (this.closed) return;
+      if (e.key === 'Escape') this.close(false, 0);
+      else if ((e.code === 'Space' || e.code === 'Enter') && this.keyAction && !(e.target as HTMLElement).closest('button')) {
+        e.preventDefault();
+        this.keyAction();
+      }
     });
   }
 
-  /** Plays [dialogueId] with [speakerName]; resolves when the window closes. */
-  open(dialogueId: string, speakerName: string): Promise<DialogueResult> {
+  /** The microphone test on the title screen worked: listen by itself from now on. */
+  markMicWorked() {
+    this.micWorked = true;
+    this.micBroken = false;
+  }
+
+  get isOpen() {
+    return !this.closed;
+  }
+
+  /** Plays [dialogueId]; resolves when the window closes. */
+  open(dialogueId: string, speaker: Speaker): Promise<DialogueResult> {
     const found = this.course.dialogueById.get(dialogueId);
     if (!found) throw new Error(`unknown dialogue ${dialogueId}`);
     const { unit, dialogue } = found;
     this.closed = false;
-    $('dlg-title').textContent = `${speakerName} · ${dialogue.title}`;
+    this.speaker = speaker;
+    $('dlg-title').textContent = `${speaker.name} · ${dialogue.title}`;
     $('dlg-situation').textContent = dialogue.situation;
     this.log.replaceChildren();
     this.panel.replaceChildren();
@@ -46,101 +81,242 @@ export class DialogueWindow {
   private close(completed: boolean, accuracy: number) {
     if (this.closed) return;
     this.closed = true;
+    this.keyAction = null;
     stopSpeaking();
+    stopListening();
     this.root.classList.add('hidden');
     this.resolve?.({ completed, accuracy });
     this.resolve = null;
   }
 
   private async run(dialogue: Dialogue, unitItems: Item[]) {
-    let attempts = 0;
-    let wrong = 0;
+    let turns = 0;
+    let right = 0;
+    let spoken = 0;
+    const voice = { pitch: this.speaker.pitch };
     for (let i = 0; i < dialogue.lines.length && !this.closed; i++) {
       const line = dialogue.lines[i];
       const item = this.course.lineItem(dialogue, i);
       if (line.speaker === 'other') {
         this.addBubble(item, false);
-        await speak(item.tts);
-        await pause(350);
+        this.panel.replaceChildren(el('div', 'dlg-wait', `🔈 ${this.speaker.name}의 말을 들어 보세요…`));
+        await speak(item.tts, voice);
+        await pause(300);
         continue;
       }
-      const options = shuffle([item, ...distractors(this.course, item, 3, unitItems, line.avoid ?? [])]);
-      const correct = await this.ask(item, options);
+      const result = await this.myTurn(item, () => shuffle([item, ...distractors(this.course, item, 3, unitItems, line.avoid ?? [])]));
       if (this.closed) return;
-      attempts++;
-      if (!correct) wrong++;
-      this.addBubble(item, true);
-      await speak(item.tts);
-      await pause(350);
+      turns++;
+      if (result.how === 'spoken') {
+        right++;
+        spoken++;
+      } else if (result.how === 'chosen' && result.correct) right++;
+      this.addBubble(item, true, result.how === 'spoken' ? result.heard : undefined);
+      // what I said, in a native voice, unless I just said it myself
+      if (result.how !== 'spoken') await speak(item.tts);
+      await pause(250);
     }
     if (this.closed) return;
-    const accuracy = attempts === 0 ? 100 : Math.round((100 * (attempts - wrong)) / attempts);
-    this.showSummary(accuracy);
+    const accuracy = turns === 0 ? 100 : Math.round((100 * right) / turns);
+    this.showSummary(accuracy, spoken, turns);
   }
 
-  /** My turn: pick one of [options]; shows right/wrong; resolves on "계속". */
-  private ask(answer: Item, options: Item[]): Promise<boolean> {
+  // ───────── my turn ─────────
+
+  private myTurn(answer: Item, options: () => Item[]): Promise<TurnResult> {
     return new Promise((resolve) => {
-      let selected: Item | null = null;
-      const prompt = el('div', 'dlg-prompt', '내 차례예요. 뭐라고 할까요?');
-      const hint = el('button', 'link-button', '힌트 (뜻 보기)') as HTMLButtonElement;
-      const hintText = el('div', 'dlg-hint hidden', `“${answer.ko}”`);
-      hint.addEventListener('click', () => hintText.classList.toggle('hidden'));
-      const list = el('div', 'options');
-      const check = el('button', 'primary', '확인') as HTMLButtonElement;
-      check.disabled = true;
-      for (const option of options) {
-        const card = el('button', 'option') as HTMLButtonElement;
-        card.append(pronBlock(option));
-        card.addEventListener('click', () => {
-          selected = option;
-          list.querySelectorAll('.option').forEach((c) => c.classList.toggle('selected', c === card));
-          check.disabled = false;
-          void speak(option.tts);
-        });
-        list.append(card);
-      }
-      check.addEventListener('click', () => {
-        if (!selected) return;
-        const correct = selected.id === answer.id;
-        this.showFeedback(correct, answer, () => resolve(correct));
-      });
-      const head = el('div', 'dlg-row');
-      head.append(prompt, hint);
-      this.panel.replaceChildren(head, hintText, list, check);
+      if (this.micBroken) this.choose(answer, options(), resolve);
+      else this.speakPanel(answer, options, resolve);
     });
   }
 
-  private showFeedback(correct: boolean, answer: Item, onContinue: () => void) {
+  /** Say it out loud: the meaning (and 한글 발음) is shown, the mic checks it. */
+  private speakPanel(answer: Item, options: () => Item[], resolve: (r: TurnResult) => void) {
+    let tries = 0;
+    let listening = false;
+    const settings = progress.settings;
+
+    const head = el('div', 'dlg-row');
+    const chooseLink = el('button', 'link-button', '보기에서 고르기') as HTMLButtonElement;
+    chooseLink.addEventListener('click', () => {
+      stopListening();
+      this.choose(answer, options(), resolve);
+    });
+    head.append(el('div', 'turn-chip', '🎤 내 차례'), chooseLink);
+
+    const card = el('div', 'say-card');
+    card.dataset.expect = jaDisplay(answer);
+    card.append(el('div', 'say-label', '이렇게 말해 보세요'), el('div', 'say-ko', `“${answer.ko}”`));
+    const pron = pronBlock(answer);
+    pron.classList.add('say-pron');
+    const listenBtn = el('button', 'chip-button', '🔊 듣기') as HTMLButtonElement;
+    listenBtn.addEventListener('click', () => void speak(answer.tts));
+    const slowBtn = el('button', 'chip-button', '🐢 천천히') as HTMLButtonElement;
+    slowBtn.addEventListener('click', () => void speak(answer.tts, { slow: true }));
+    const tools = el('div', 'say-tools');
+    if (settings.showPron) {
+      card.append(pron);
+      tools.append(listenBtn, slowBtn);
+    } else {
+      const reveal = el('button', 'chip-button', '💡 발음 보기') as HTMLButtonElement;
+      reveal.addEventListener('click', () => {
+        reveal.replaceWith(listenBtn, slowBtn);
+        tools.before(pron);
+      });
+      tools.append(reveal);
+    }
+    card.append(tools);
+
+    const mic = el('button', 'mic-button', '🎤') as HTMLButtonElement;
+    mic.setAttribute('aria-label', '마이크 켜고 말하기');
+    const status = el('div', 'mic-status', '마이크를 누르고 일본어로 말해 보세요');
+    const micRow = el('div', 'mic-row');
+    micRow.append(mic, status);
+
+    const finishMissed = () => {
+      this.keyAction = null;
+      this.showFeedback(false, answer, () => resolve({ how: 'missed' }), '이렇게 말하면 돼요');
+    };
+
+    const go = async (auto: boolean) => {
+      if (listening || this.closed) return;
+      listening = true;
+      stopSpeaking();
+      mic.classList.add('on');
+      mic.textContent = '〰️';
+      status.className = 'mic-status';
+      status.textContent = '듣고 있어요… 말해 보세요';
+      const heard = await listenOnce(
+        (partial) => (status.textContent = `듣고 있어요… ${partial}`),
+        () => (status.textContent = '확인하고 있어요…'),
+      );
+      listening = false;
+      mic.classList.remove('on');
+      mic.textContent = '🎤';
+      if (this.closed || !card.isConnected) return;
+      if (heard.error === 'denied') {
+        if (auto && !this.micWorked) {
+          // the browser wants a tap first: just wait for one
+          status.textContent = '마이크를 누르고 일본어로 말해 보세요';
+          return;
+        }
+        this.micBroken = true;
+        status.className = 'mic-status bad';
+        status.textContent = '마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용하면 말하기로 할 수 있어요. 지금은 보기에서 골라요.';
+        chooseLink.classList.add('pulse');
+        return;
+      }
+      if (heard.error && !heard.texts.length) {
+        status.className = 'mic-status bad';
+        status.textContent = heard.error === 'network' ? '음성 인식 서버에 연결하지 못했어요. 다시 눌러 보거나 보기에서 골라요.' : '음성 인식이 잘 안 됐어요. 다시 눌러 보세요.';
+        return;
+      }
+      this.micWorked = true;
+      if (spokenCorrectly(answer, heard.texts)) {
+        status.className = 'mic-status good';
+        status.textContent = `잘했어요! 🎉 “${heard.texts[0]}”`;
+        this.keyAction = null;
+        mic.disabled = true;
+        await pause(900);
+        resolve({ how: 'spoken', heard: heard.texts[0] });
+        return;
+      }
+      tries++;
+      status.className = 'mic-status bad';
+      status.textContent = heard.texts.length
+        ? `들린 말: “${heard.texts[0]}” — 조금 달라요. 🔊로 듣고 다시 말해 보세요 (${tries}/${MAX_TRIES})`
+        : `잘 안 들렸어요. 조금 더 크게 말해 보세요 (${tries}/${MAX_TRIES})`;
+      if (tries >= 2) chooseLink.classList.add('pulse');
+      if (tries >= MAX_TRIES) finishMissed();
+    };
+    mic.addEventListener('click', () => void go(false));
+    this.keyAction = () => void go(false);
+
+    const skip = el('button', 'link-button muted', '이번엔 넘어가기') as HTMLButtonElement;
+    skip.addEventListener('click', () => {
+      stopListening();
+      finishMissed();
+    });
+
+    this.panel.replaceChildren(head, card, micRow, skip);
+    if (!canListen()) status.textContent = whyNoMic() ?? status.textContent;
+    if (settings.autoMic && this.micWorked) setTimeout(() => void go(true), 350);
+  }
+
+  /** Pick what to say from four options (Mylingo's dialogue question). */
+  private choose(answer: Item, options: Item[], resolve: (r: TurnResult) => void) {
+    let selected: Item | null = null;
+    const head = el('div', 'dlg-row');
+    const hint = el('button', 'link-button', '힌트 (뜻 보기)') as HTMLButtonElement;
+    const hintText = el('div', 'dlg-hint hidden', `“${answer.ko}”`);
+    hint.addEventListener('click', () => hintText.classList.toggle('hidden'));
+    head.append(el('div', 'turn-chip', '👆 내 차례 · 뭐라고 할까요?'), hint);
+    const list = el('div', 'options');
+    list.dataset.expect = jaDisplay(answer);
+    const check = el('button', 'primary', '확인') as HTMLButtonElement;
+    check.disabled = true;
+    for (const option of options) {
+      const card = el('button', 'option') as HTMLButtonElement;
+      card.append(pronBlock(option));
+      card.addEventListener('click', () => {
+        selected = option;
+        list.querySelectorAll('.option').forEach((c) => c.classList.toggle('selected', c === card));
+        check.disabled = false;
+        void speak(option.tts);
+      });
+      list.append(card);
+    }
+    const submit = () => {
+      if (!selected) return;
+      const correct = selected.id === answer.id;
+      this.showFeedback(correct, answer, () => resolve({ how: 'chosen', correct }));
+    };
+    check.addEventListener('click', submit);
+    this.keyAction = submit;
+    const parts: HTMLElement[] = [head];
+    if (this.micBroken) parts.push(el('div', 'dlg-note', whyNoMic() ?? '마이크를 쓸 수 없어서 보기에서 골라요.'));
+    this.panel.replaceChildren(...parts, hintText, list, check);
+  }
+
+  private showFeedback(correct: boolean, answer: Item, onContinue: () => void, title?: string) {
     const box = el('div', `feedback ${correct ? 'good' : 'bad'}`);
-    box.append(el('div', 'feedback-title', correct ? '정답이에요!' : '정답은'), pronBlock(answer));
+    box.append(el('div', 'feedback-title', title ?? (correct ? '정답이에요!' : '정답은')), pronBlock(answer));
     box.append(el('div', 'feedback-ko', answer.ko));
     const next = el('button', `primary ${correct ? 'good' : 'bad'}`, '계속') as HTMLButtonElement;
-    next.addEventListener('click', () => {
+    const go = () => {
+      this.keyAction = null;
       this.panel.replaceChildren();
       onContinue();
-    });
+    };
+    next.addEventListener('click', go);
+    this.keyAction = go;
     box.append(next);
     this.panel.replaceChildren(box);
-    next.focus();
+    if (!correct) void speak(answer.tts);
   }
 
-  private showSummary(accuracy: number) {
+  private showSummary(accuracy: number, spoken: number, turns: number) {
     const box = el('div', 'summary');
-    box.append(el('div', 'summary-title', '대화를 끝냈어요! 🎉'), el('div', 'summary-score', `정확도 ${accuracy}%`));
-    const back = el('button', 'primary', '거리로 돌아가기') as HTMLButtonElement;
-    back.addEventListener('click', () => this.close(true, accuracy));
+    box.append(
+      el('div', 'summary-title', '대화를 끝냈어요! 🎉'),
+      el('div', 'summary-score', `정확도 ${accuracy}%`),
+      el('div', 'summary-sub', `내 차례 ${turns}번 중 ${spoken}번을 직접 말했어요`),
+    );
+    const back = el('button', 'primary', '계속 여행하기') as HTMLButtonElement;
+    const go = () => this.close(true, accuracy);
+    back.addEventListener('click', go);
+    this.keyAction = go;
     box.append(back);
     this.panel.replaceChildren(box);
-    back.focus();
   }
 
-  private addBubble(item: Item, me: boolean) {
+  private addBubble(item: Item, me: boolean, heard?: string) {
     const row = el('div', `bubble-row ${me ? 'me' : 'other'}`);
     const bubble = el('button', 'bubble') as HTMLButtonElement;
     bubble.title = '다시 듣기';
     bubble.append(pronBlock(item), el('div', 'bubble-ko', item.ko));
-    bubble.addEventListener('click', () => void speak(item.tts));
+    if (heard) bubble.append(el('div', 'bubble-heard', `🎤 ${heard}`));
+    bubble.addEventListener('click', () => void speak(item.tts, me ? {} : { pitch: this.speaker.pitch }));
     if (!me) row.append(el('div', 'avatar', '🙂'));
     row.append(bubble);
     this.log.append(row);
@@ -152,7 +328,7 @@ export class DialogueWindow {
 function pronBlock(item: Item): HTMLElement {
   const block = el('div', 'pron-block');
   block.append(el('div', 'pron', item.pron));
-  if (progress.showJapanese) {
+  if (progress.settings.showJapanese) {
     const ja = el('div', 'ja', jaDisplay(item));
     ja.lang = 'ja';
     block.append(ja);
@@ -166,8 +342,6 @@ function el(tag: string, className: string, text?: string): HTMLElement {
   if (text !== undefined) node.textContent = text;
   return node;
 }
-
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function shuffle<T>(xs: T[]): T[] {
   const a = [...xs];

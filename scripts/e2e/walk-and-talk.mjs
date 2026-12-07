@@ -1,8 +1,14 @@
-// Browser check: walk to the passer-by, talk, answer every turn, return to
-// the town. Drives the installed Chrome (no browser download).
+// Browser check of the whole trip: title → mic check → airport (3 talks) →
+// rental car (2) → sushi (2) → Airbnb (1) → Yufuin (3) → golf (2) → Fukuoka Tower (2) →
+// seaside restaurant (3) → Tenjin (5 talks) → izakaya (1) → ending, and screenshots of each
+// place. Walks by tapping people and the exit like a player would. Answers
+// out loud through a stand-in for the browser's speech recognizer that
+// "hears" the expected phrase (once, it mishears first, to check retrying).
+// Drives the installed Chrome (no browser download).
 //
-//   npm run dev                       (or: npm run build && npx vite preview)
-//   npm run e2e -- http://localhost:5173/
+//   npm run dev
+//   npm run e2e -- http://localhost:5173/          (PC screen)
+//   npm run e2e:mobile                              (phone screen, touch)
 //
 // Screenshots go to e2e-out/. Exits non-zero on any page error.
 import puppeteer from 'puppeteer-core';
@@ -24,7 +30,144 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 const shot = (name) => page.screenshot({ path: `${out}/${mobile ? 'mobile-' : ''}${name}.png` });
-const talkVisible = () => !document.getElementById('talk-button').classList.contains('hidden');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+await page.evaluateOnNewDocument(() => {
+  window.__machiFast = true;
+  window.__e2eMiss = 0;
+  // stand-in recognizer: hears whatever the current turn expects
+  class FakeRecognition {
+    start() {
+      setTimeout(() => {
+        const expect = document.querySelector('[data-expect]')?.dataset.expect ?? 'こんにちは';
+        const said = window.__e2eMiss > 0 ? (window.__e2eMiss--, 'えーと') : expect;
+        this.onresult?.({ resultIndex: 0, results: { length: 1, 0: { isFinal: true, length: 1, 0: { transcript: said } } } });
+        this.onspeechend?.();
+        this.onend?.();
+      }, 120);
+    }
+    stop() {}
+    abort() {}
+  }
+  window.SpeechRecognition = FakeRecognition;
+});
+
+async function tap(x, y) {
+  if (mobile) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+}
+
+/** Tap a person until the conversation opens (walking there first). */
+async function talkTo(id) {
+  const name = await page.$eval(`.npc-tag[data-npc="${id}"]`, (e) => e.lastElementChild.textContent.replace(/ \d+\/\d+$/, ''));
+  await sleep(1200); // let the camera settle back after the last conversation
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const p = await page.evaluate((id) => window.__machi.npcScreen(id), id);
+    const vw = page.viewport().width;
+    const vh = page.viewport().height;
+    // in view, and not under the place card / buttons (a tap there would hit the HUD)
+    const inView =
+      p.x > 40 && p.x < vw - 40 && p.y > 140 && p.y < vh - 120 &&
+      (await page.evaluate((x, y) => !document.elementFromPoint(x, y)?.closest('.hud, button, details'), p.x, p.y));
+    if (inView && attempt < 2) await tap(p.x, p.y);
+    else {
+      // too far to see: pick them in the to-do list, which walks there
+      await page.evaluate(() => (document.getElementById('quests').open = true));
+      const items = await page.$$('#quest-list li');
+      for (const li of items) {
+        if ((await li.evaluate((e) => e.textContent)).includes(name)) {
+          await li.click();
+          break;
+        }
+      }
+      await page.evaluate(() => (document.getElementById('quests').open = false));
+    }
+    const opened = await page
+      .waitForSelector('#dialogue:not(.hidden)', { timeout: 15000 })
+      .then(() => true)
+      .catch(() => false);
+    if (opened) {
+      const title = await page.$eval('#dlg-title', (e) => e.textContent);
+      if (!title.startsWith(name)) throw new Error(`wanted ${name}, but talking to: ${title}`);
+      return;
+    }
+  }
+  throw new Error(`could not start talking to ${id}`);
+}
+
+/** Answer every turn until the summary, then go back to the place. */
+async function finishDialogue(label) {
+  console.log(`  ${label}:`, await page.$eval('#dlg-title', (e) => e.textContent));
+  let shots = 0;
+  for (let step = 0; step < 80; step++) {
+    const state = await page
+      .waitForFunction(
+        () =>
+          document.querySelector('.summary')
+            ? 'end'
+            : document.querySelector('.feedback')
+              ? 'feedback'
+              : document.querySelector('.say-card')
+                ? 'say'
+                : document.querySelector('.options')
+                  ? 'choose'
+                  : null,
+        { timeout: 30000, polling: 100 },
+      )
+      .then((h) => h.jsonValue());
+    if (state === 'end') break;
+    if (state === 'say') {
+      if (shots++ === 0) await shot(`${label}-say`);
+      await page.click('.mic-button').catch(() => undefined);
+      await page.waitForFunction(() => !document.querySelector('.say-card') || document.querySelector('.mic-status.bad'), { timeout: 8000, polling: 100 });
+      const bad = await page.$('.mic-status.bad');
+      if (bad) console.log('    misheard, retry:', await bad.evaluate((e) => e.textContent.slice(0, 40)));
+    } else if (state === 'feedback') {
+      await page.click('.feedback .primary');
+    } else if (state === 'choose') {
+      await page.click('.option');
+      await page.click('.dlg-panel > .primary');
+    }
+  }
+  await shot(`${label}-summary`);
+  console.log('    ', await page.$eval('.summary-score', (e) => e.textContent), '·', await page.$eval('.summary-sub', (e) => e.textContent));
+  await page.click('.summary .primary');
+  await page.waitForSelector('#dialogue.hidden', { timeout: 5000 });
+}
+
+async function waitPlace(chapter) {
+  await page.waitForFunction((c) => window.__machi?.chapter() === c && document.querySelector('#travel.hidden'), { timeout: 20000, polling: 100 }, chapter);
+  await sleep(1200);
+}
+
+async function leave(label) {
+  await sleep(1500); // let the camera settle back after the conversation
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const before = await page.evaluate(() => window.__machi.chapter());
+    const p = await page.evaluate(() => window.__machi.exitScreen());
+    const vw = page.viewport().width;
+    const vh = page.viewport().height;
+    if (attempt === 0 && p.x > 40 && p.x < vw - 40 && p.y > 140 && p.y < vh - 120) await tap(p.x, p.y);
+    else {
+      // out of sight (or the tap did not get there): the to-do list's way-out line walks there
+      await page.evaluate(() => (document.getElementById('quests').open = true));
+      await page.click('#quest-list li.exit-item');
+      await page.evaluate(() => (document.getElementById('quests').open = false));
+    }
+    const moved = await page
+      .waitForFunction((b) => window.__machi.chapter() !== b || !document.querySelector('#ending.hidden'), { timeout: 15000, polling: 100 }, before)
+      .then(() => true)
+      .catch(() => false);
+    if (moved) return;
+    await shot(`leave-${label}-${attempt}`);
+    const btn = await page.$('#exit-button:not(.hidden):not([disabled])');
+    if (btn) {
+      await btn.click();
+      return;
+    }
+  }
+  throw new Error(`could not leave via ${label}`);
+}
 
 try {
   if (mobile) {
@@ -36,50 +179,66 @@ try {
     await page.setViewport({ width: 1280, height: 800 });
   }
   await page.goto(url, { waitUntil: 'networkidle0' });
-  await page.waitForSelector('#loading', { hidden: true, timeout: 15000 });
-  await new Promise((r) => setTimeout(r, 1200));
-  await shot('1-town');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('#title:not(.hidden)', { timeout: 15000 });
+  await page.click('#mic-test');
+  await page.waitForSelector('.mic-test-result.good', { timeout: 5000 });
+  console.log('mic check:', await page.$eval('#mic-test-result', (e) => e.textContent));
+  await shot('0-title');
+  await page.click('#start-button');
 
-  // the passer-by stands a few tiles right of the start point
-  if (mobile) {
-    await page.touchscreen.tap(333, 510);
-  } else {
-    await page.keyboard.down('ArrowRight');
+  console.log('1 airport');
+  await waitPlace(0);
+  await shot('1-airport');
+  await page.evaluate(() => (window.__e2eMiss = 1));
+  for (const id of ['immigration', 'customs', 'info']) {
+    await talkTo(id);
+    await finishDialogue(`1-${id}`);
   }
-  // headless frame rates vary: walk until someone is in reach
-  await page.waitForFunction(talkVisible, { timeout: 8000, polling: 50 });
-  if (!mobile) await page.keyboard.up('ArrowRight');
-  await new Promise((r) => setTimeout(r, 1200));
-  await shot('2-near');
-  console.log('near:', await page.$eval('#talk-button', (b) => b.textContent));
+  console.log('  todo:', await page.$eval('#quest-count', (e) => e.textContent));
+  await leave('airport');
 
-  if (mobile) await page.tap('#talk-button');
-  else await page.keyboard.press('Space');
-  await page.waitForSelector('#dialogue:not(.hidden)', { timeout: 5000 });
-  console.log('dialogue:', await page.$eval('#dlg-title', (e) => e.textContent));
-
-  for (let turn = 1; turn < 20; turn++) {
-    const state = await page
-      .waitForFunction(() => (document.querySelector('.options') ? 'ask' : document.querySelector('.summary') ? 'end' : null), {
-        timeout: 30000,
-        polling: 200,
-      })
-      .then((h) => h.jsonValue());
-    if (state === 'end') break;
-    if (turn === 1) await shot('3-ask');
-    await page.click('.option');
-    await page.click('.primary');
-    await page.waitForSelector('.feedback', { timeout: 5000 });
-    if (turn === 1) await shot('4-feedback');
-    console.log(`turn ${turn}:`, await page.$eval('.feedback-title', (e) => e.textContent));
-    await page.click('.feedback .primary');
+  console.log('2 rental car');
+  await waitPlace(1);
+  await shot('2-rental');
+  for (const id of ['counter', 'handover']) {
+    await talkTo(id);
+    await finishDialogue(`2-${id}`);
   }
-  await shot('5-summary');
-  console.log('summary:', await page.$eval('.summary-score', (e) => e.textContent));
-  await page.click('.summary .primary');
-  await new Promise((r) => setTimeout(r, 500));
-  console.log('progress:', await page.$eval('#progress', (e) => e.textContent));
-  await shot('6-back');
+  await leave('rental');
+
+  /** One stop: talk to these people (in order), then leave. */
+  async function stop(n, chapter, label, ids) {
+    console.log(`${n} ${label}`);
+    await waitPlace(chapter);
+    await shot(`${n}-${label}`);
+    for (const id of ids) {
+      await talkTo(id);
+      await finishDialogue(`${n}-${id}`);
+    }
+  }
+
+  await stop(3, 2, 'sushi', ['staff', 'chef']);
+  await leave('sushi');
+  await stop(4, 3, 'minpaku', ['host']);
+  await leave('minpaku');
+  await stop(5, 4, 'yufuin', ['parking', 'korokke', 'local']);
+  await leave('yufuin');
+  await stop(6, 5, 'golf', ['front', 'starter']);
+  await leave('golf');
+  await stop(7, 6, 'tower', ['ticket', 'photo']);
+  await leave('tower');
+  await stop(8, 7, 'seaside', ['staff', 'staff', 'cashier']);
+  await leave('seaside');
+  await stop(9, 8, 'tenjin', ['cafe', 'drugstore', 'fruit', 'lost', 'clothes']);
+  console.log('  todo:', await page.$eval('#quest-count', (e) => e.textContent));
+  await leave('tenjin');
+  await stop(10, 9, 'izakaya', ['master']);
+  await leave('izakaya');
+  await page.waitForSelector('#ending:not(.hidden)', { timeout: 10000 });
+  console.log('ending:', await page.$eval('#ending-stats', (e) => e.textContent));
+  await shot('11-ending');
 } finally {
   await browser.close();
 }

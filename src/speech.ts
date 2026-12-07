@@ -15,15 +15,26 @@ if ('speechSynthesis' in window) {
 
 export const canSpeak = () => 'speechSynthesis' in window;
 
+/** Browser checks set this to skip waiting for voices that never play there. */
+const fast = () => (window as unknown as { __machiFast?: boolean }).__machiFast === true;
+
+export interface Voice {
+  slow?: boolean;
+  /** 0.5-1.5; gives each person their own voice. */
+  pitch?: number;
+}
+
 /** Speaks [kana] in Japanese; resolves when speech ends (or a safe timeout). */
-export function speak(kana: string, slow = false): Promise<void> {
+export function speak(kana: string, voice: Voice = {}): Promise<void> {
   if (!canSpeak() || !kana) return Promise.resolve();
   speechSynthesis.cancel();
+  if (fast()) return new Promise((r) => setTimeout(r, 30));
   if (japaneseVoice === undefined) japaneseVoice = pickVoice();
   const u = new SpeechSynthesisUtterance(kana);
   u.lang = 'ja-JP';
   if (japaneseVoice) u.voice = japaneseVoice;
-  u.rate = slow ? 0.6 : 0.95;
+  u.rate = voice.slow ? 0.6 : 0.95;
+  u.pitch = voice.pitch ?? 1;
   return new Promise((resolve) => {
     const done = () => {
       clearTimeout(timer);
@@ -38,3 +49,5 @@ export function speak(kana: string, slow = false): Promise<void> {
 }
 
 export const stopSpeaking = () => canSpeak() && speechSynthesis.cancel();
+
+export const pause = (ms: number) => new Promise((r) => setTimeout(r, fast() ? 10 : ms));
