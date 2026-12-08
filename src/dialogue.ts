@@ -1,9 +1,11 @@
-// The conversation window (HTML over the 3D world, so Korean and Japanese
-// render sharply). The other person speaks (voice + 한글 발음 + 뜻); on my
-// turn I answer out loud into the microphone and the recognizer checks it
-// (same rule as Mylingo's speaking check). If the microphone cannot be used,
-// or after a few misses, I can pick the answer from four options instead.
-import { type Course, type Dialogue, type Item, distractors, jaDisplay } from './content';
+// The conversation window (HTML over the 3D world, so Korean, Japanese and
+// English render sharply). The other person speaks (voice + 한글 발음 or the
+// English sentence + 뜻); on my turn I answer out loud into the microphone and
+// the recognizer checks it (same rules as Mylingo's speaking checks). If the
+// microphone cannot be used, or after a few misses, I can pick the answer
+// from four options instead.
+import { type Course, type Dialogue, type Item, type Unit, distractors } from './content';
+import { lang, langName } from './lang';
 import { canListen, listenOnce, stopListening, whyNoMic } from './listen';
 import { spokenCorrectly } from './match';
 import { progress } from './progress';
@@ -39,7 +41,7 @@ export class DialogueWindow {
   /** The microphone is blocked or missing: answer by choosing. */
   private micBroken = !canListen();
 
-  constructor(private readonly course: Course) {
+  constructor(private course: Course) {
     $('dlg-close').addEventListener('click', () => this.close(false, 0));
     document.addEventListener('keydown', (e) => {
       if (this.closed) return;
@@ -49,6 +51,11 @@ export class DialogueWindow {
         this.keyAction();
       }
     });
+  }
+
+  /** Another trip (language) was picked. */
+  setCourse(course: Course) {
+    this.course = course;
   }
 
   /** The microphone test on the title screen worked: listen by itself from now on. */
@@ -74,8 +81,14 @@ export class DialogueWindow {
     this.panel.replaceChildren();
     this.root.classList.remove('hidden');
     const done = new Promise<DialogueResult>((r) => (this.resolve = r));
-    void this.run(dialogue, unit.items);
+    void this.run(dialogue, this.sayable(unit));
     return done;
+  }
+
+  /** Everything I could say in [unit]: its items and the inline lines of mine in its dialogues (likely wrong options). */
+  private sayable(unit: Unit): Item[] {
+    const inline = (unit.dialogues ?? []).flatMap((d) => d.lines.flatMap((l, i) => (l.speaker === 'me' && !l.item ? [this.course.lineItem(d, i)] : [])));
+    return [...unit.items, ...inline];
   }
 
   private close(completed: boolean, accuracy: number) {
@@ -145,9 +158,9 @@ export class DialogueWindow {
     head.append(el('div', 'turn-chip', '🎤 내 차례'), chooseLink);
 
     const card = el('div', 'say-card');
-    card.dataset.expect = jaDisplay(answer);
+    card.dataset.expect = answer.text;
     card.append(el('div', 'say-label', '이렇게 말해 보세요'), el('div', 'say-ko', `“${answer.ko}”`));
-    const pron = pronBlock(answer);
+    const pron = answer.blocks ? blocksView(answer, true) : pronBlock(answer);
     pron.classList.add('say-pron');
     const listenBtn = el('button', 'chip-button', '🔊 듣기') as HTMLButtonElement;
     listenBtn.addEventListener('click', () => void speak(answer.tts));
@@ -158,10 +171,17 @@ export class DialogueWindow {
       card.append(pron);
       tools.append(listenBtn, slowBtn);
     } else {
-      const reveal = el('button', 'chip-button', '💡 발음 보기') as HTMLButtonElement;
+      // challenge: only the meaning (English: and the sentence's skeleton, 누가·한다·무엇을)
+      const skeleton = answer.blocks ? blocksView(answer, false) : null;
+      if (skeleton) {
+        skeleton.classList.add('say-pron');
+        card.append(skeleton);
+      }
+      const reveal = el('button', 'chip-button', answer.blocks ? '💡 문장 보기' : '💡 발음 보기') as HTMLButtonElement;
       reveal.addEventListener('click', () => {
         reveal.replaceWith(listenBtn, slowBtn);
-        tools.before(pron);
+        if (skeleton) skeleton.replaceWith(pron);
+        else tools.before(pron);
       });
       tools.append(reveal);
     }
@@ -169,7 +189,7 @@ export class DialogueWindow {
 
     const mic = el('button', 'mic-button', '🎤') as HTMLButtonElement;
     mic.setAttribute('aria-label', '마이크 켜고 말하기');
-    const status = el('div', 'mic-status', '마이크를 누르고 일본어로 말해 보세요');
+    const status = el('div', 'mic-status', `마이크를 누르고 ${langName()}로 말해 보세요`);
     const micRow = el('div', 'mic-row');
     micRow.append(mic, status);
 
@@ -197,7 +217,7 @@ export class DialogueWindow {
       if (heard.error === 'denied') {
         if (auto && !this.micWorked) {
           // the browser wants a tap first: just wait for one
-          status.textContent = '마이크를 누르고 일본어로 말해 보세요';
+          status.textContent = `마이크를 누르고 ${langName()}로 말해 보세요`;
           return;
         }
         this.micBroken = true;
@@ -252,7 +272,7 @@ export class DialogueWindow {
     hint.addEventListener('click', () => hintText.classList.toggle('hidden'));
     head.append(el('div', 'turn-chip', '👆 내 차례 · 뭐라고 할까요?'), hint);
     const list = el('div', 'options');
-    list.dataset.expect = jaDisplay(answer);
+    list.dataset.expect = answer.text;
     const check = el('button', 'primary', '확인') as HTMLButtonElement;
     check.disabled = true;
     for (const option of options) {
@@ -315,7 +335,11 @@ export class DialogueWindow {
     const bubble = el('button', 'bubble') as HTMLButtonElement;
     bubble.title = '다시 듣기';
     bubble.append(pronBlock(item), el('div', 'bubble-ko', item.ko));
-    if (heard) bubble.append(el('div', 'bubble-heard', `🎤 ${heard}`));
+    if (heard) {
+      const h = el('div', 'bubble-heard', `🎤 ${heard}`);
+      h.lang = lang();
+      bubble.append(h);
+    }
     bubble.addEventListener('click', () => void speak(item.tts, me ? {} : { pitch: this.speaker.pitch }));
     if (!me) row.append(el('div', 'avatar', '🙂'));
     row.append(bubble);
@@ -324,16 +348,37 @@ export class DialogueWindow {
   }
 }
 
-/** 한글 발음 (big) with the Japanese text under it when that is switched on. */
+/** What is said, as the learner reads it: 한글 발음 (big) with the Japanese under it when that is switched on, or the English sentence. */
 function pronBlock(item: Item): HTMLElement {
   const block = el('div', 'pron-block');
-  block.append(el('div', 'pron', item.pron));
+  if (item.blocks) {
+    const en = el('div', 'en-text', item.text);
+    en.lang = 'en';
+    block.append(en);
+    return block;
+  }
+  block.append(el('div', 'pron', item.pron ?? ''));
   if (progress.settings.showJapanese) {
-    const ja = el('div', 'ja', jaDisplay(item));
+    const ja = el('div', 'ja', item.text);
     ja.lang = 'ja';
     block.append(ja);
   }
   return block;
+}
+
+/** Mylingo's names for the parts of an English sentence. */
+const ROLE: Record<string, string> = { S: '누가', V: '한다', SV: '누가+한다', O: '무엇을', C: '어떤', P: '어디서', T: '언제', A: '묻기', J: '잇기', X: '' };
+
+/** An English sentence as its blocks, each with its role under it; empty blocks (only the roles) when [filled] is false. */
+function blocksView(item: Item, filled: boolean): HTMLElement {
+  const row = el('div', 'blocks');
+  row.lang = 'en';
+  (item.blocks ?? []).forEach((text, i) => {
+    const block = el('div', `block ${filled ? '' : 'empty'}`);
+    block.append(el('div', 'block-text', filled ? text : '·'), el('div', 'block-role', ROLE[item.roles?.[i] ?? 'X'] || '·'));
+    row.append(block);
+  });
+  return row;
 }
 
 function el(tag: string, className: string, text?: string): HTMLElement {

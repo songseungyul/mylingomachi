@@ -1,23 +1,36 @@
 import './style.css';
-import { loadCourse } from './content';
+import { type Course, loadCourse } from './content';
 import { DialogueWindow } from './dialogue';
+import { type Lang, setLang } from './lang';
 import { canListen, listenOnce, whyNoMic } from './listen';
 import { progress } from './progress';
 import { pause } from './speech';
-import { type Chapter, type NpcDef, family, me, trip } from './trip';
+import { type Chapter, type NpcDef, type Trip, tripById, trips } from './trip';
 import { World } from './world/world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const show = (id: string, on: boolean) => $(id).classList.toggle('hidden', !on);
 
-async function start() {
-  const course = await loadCourse('ja');
-  const missing = trip.flatMap((c) => c.npcs.flatMap((n) => n.dialogues)).filter((id) => !course.dialogueById.has(id));
-  if (missing.length) console.error('dialogues not found (run npm run sync-content):', missing.join(', '));
+const courses = new Map<Lang, Promise<Course>>();
+const courseFor = (lang: Lang) => {
+  if (!courses.has(lang)) courses.set(lang, loadCourse(lang));
+  return courses.get(lang)!;
+};
 
+/** A place name in the trip's language, sized down when it is long. */
+function placeName(node: HTMLElement, text: string, lang: Lang) {
+  node.textContent = text;
+  node.lang = lang;
+  node.classList.toggle('long', text.length > (lang === 'ja' ? 7 : 16));
+}
+
+async function start() {
+  const params = new URLSearchParams(location.search);
+  let trip: Trip = tripById(params.get('trip') ?? progress.lastTrip);
+  let course: Course = await courseFor(trip.lang);
   const dialogue = new DialogueWindow(course);
   let index = -1;
-  let chapter: Chapter = trip[0];
+  let chapter: Chapter = trip.chapters[0];
   let near: string | null = null;
   let atExit = false;
   let busy = false;
@@ -46,6 +59,56 @@ async function start() {
       void leave();
     },
   });
+
+  // ───────── picking a trip ─────────
+
+  async function useTrip(next: Trip) {
+    trip = next;
+    progress.useTrip(trip.id);
+    setLang(trip.lang);
+    course = await courseFor(trip.lang);
+    dialogue.setCourse(course);
+    const missing = trip.chapters.flatMap((c) => c.npcs.flatMap((n) => n.dialogues)).filter((id) => !course.dialogueById.has(id));
+    if (missing.length) console.error('dialogues not found (run npm run sync-content):', missing.join(', '));
+    document.title = `Mylingo Machi · ${trip.title}`;
+    renderTitle();
+    renderSettingsLabels();
+  }
+
+  function renderTitle() {
+    const picker = $('trip-picker');
+    picker.replaceChildren();
+    for (const t of trips) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `trip-option ${t.id === trip.id ? 'on' : ''}`;
+      b.setAttribute('aria-pressed', String(t.id === trip.id));
+      b.innerHTML = `<span class="trip-flag">${t.flag}</span><span class="trip-name">${t.title}</span><span class="trip-lang">${t.langLabel}</span>`;
+      b.addEventListener('click', () => {
+        if (t.id !== trip.id) void useTrip(t);
+      });
+      picker.append(b);
+    }
+    $('title-main').textContent = trip.title;
+    $('title-sub').innerHTML = trip.sub;
+    route($('route'), progress.started ? progress.chapter : -1);
+    $('start-button').textContent = progress.started ? `이어서 여행하기 (${trip.chapters[progress.chapter].ko})` : '여행 시작';
+    const result = $('mic-test-result');
+    result.className = 'mic-test-result';
+    result.textContent = '말하기는 마이크로 해요. 먼저 한 번 확인해 두면 대화 중에 마이크가 저절로 켜져요.';
+    $('ending-kicker').textContent = trip.ending.kicker;
+    $('ending-title').textContent = trip.ending.title;
+    $('ending-stay').textContent = trip.ending.stay;
+  }
+
+  function renderSettingsLabels() {
+    const ja = trip.lang === 'ja';
+    $('set-pron-title').textContent = ja ? '한글 발음 바로 보이기' : '영어 문장 바로 보이기';
+    $('set-pron-help').textContent = ja
+      ? '끄면 내 차례에 뜻만 보이고, 발음은 💡를 눌러야 보여요 (도전 모드)'
+      : '끄면 내 차례에 뜻과 문장 뼈대(누가·한다·무엇을)만 보이고, 문장은 💡를 눌러야 보여요 (도전 모드)';
+    show('set-ja-row', ja);
+  }
 
   // ───────── HUD ─────────
 
@@ -119,17 +182,17 @@ async function start() {
 
   function route(list: HTMLElement, current: number) {
     list.replaceChildren();
-    trip.forEach((c, i) => {
+    trip.chapters.forEach((c, i) => {
       const li = document.createElement('li');
       li.className = i < current ? 'past' : i === current ? 'now' : '';
-      const ja = document.createElement('span');
-      ja.className = 'route-ja';
-      ja.lang = 'ja';
-      ja.textContent = c.short?.ja ?? c.ja;
+      const local = document.createElement('span');
+      local.className = 'route-local';
+      local.lang = trip.lang;
+      local.textContent = c.short?.local ?? c.local;
       const ko = document.createElement('span');
       ko.className = 'route-ko';
       ko.textContent = c.short?.ko ?? c.ko;
-      li.append(ja, ko);
+      li.append(local, ko);
       list.append(li);
     });
   }
@@ -140,10 +203,9 @@ async function start() {
     busy = true;
     updateButtons();
     world.pause(true);
-    const next = trip[i];
+    const next = trip.chapters[i];
     $('travel-day').textContent = next.day;
-    $('travel-ja').textContent = next.ja;
-    $('travel-ja').classList.toggle('long', next.ja.length > 7);
+    placeName($('travel-local'), next.local, trip.lang);
     $('travel-ko').textContent = `${next.ko} · ${next.pron}`;
     $('travel-text').textContent = via ? `${via}… ${next.arrive}` : next.arrive;
     route($('travel-route'), i);
@@ -154,10 +216,9 @@ async function start() {
     index = i;
     chapter = next;
     progress.goTo(i);
-    world.load(chapter.build(), chapter.npcs, chapter.party ?? family, me);
+    world.load(chapter.build(), chapter.npcs, chapter.party ?? trip.party, trip.me);
     $('place-day').textContent = chapter.day;
-    $('place-ja').textContent = chapter.ja;
-    $('place-ja').classList.toggle('long', chapter.ja.length > 7);
+    placeName($('place-local'), chapter.local, trip.lang);
     $('place-ko').textContent = `${chapter.ko} · ${chapter.pron}`;
     near = null;
     atExit = false;
@@ -179,7 +240,7 @@ async function start() {
       toast(leaveHint());
       return;
     }
-    if (index === trip.length - 1) {
+    if (index === trip.chapters.length - 1) {
       showEnding();
       return;
     }
@@ -207,18 +268,17 @@ async function start() {
   }
 
   function showEnding() {
-    const all = trip.flatMap((c) => c.npcs.flatMap((n) => n.dialogues));
+    const all = trip.chapters.flatMap((c) => c.npcs.flatMap((n) => n.dialogues));
     const done = all.filter((d) => progress.isDone(d));
     const avg = done.length ? Math.round(done.reduce((s, d) => s + (progress.best(d) ?? 0), 0) / done.length) : 0;
-    $('ending-stats').textContent = `대화 ${done.length}개를 끝냈어요 · 평균 정확도 ${avg}%. 다음엔 발음을 가리고(설정 › 도전 모드) 다시 해 보세요!`;
+    const challenge = trip.lang === 'ja' ? '발음을 가리고' : '영어 문장을 가리고';
+    $('ending-stats').textContent = `대화 ${done.length}개를 끝냈어요 · 평균 정확도 ${avg}%. 다음엔 ${challenge}(설정 › 도전 모드) 다시 해 보세요!`;
     world.pause(true);
     show('ending', true);
   }
 
   // ───────── title, settings, ending ─────────
 
-  route($('route'), progress.started ? progress.chapter : -1);
-  $('start-button').textContent = progress.started ? `이어서 여행하기 (${trip[progress.chapter].ko})` : '여행 시작';
   $('start-button').addEventListener('click', () => {
     show('title', false);
     void enter(progress.chapter, true);
@@ -231,7 +291,7 @@ async function start() {
       return;
     }
     out.className = 'mic-test-result';
-    out.textContent = '듣고 있어요… “こんにちは”(콘니치와)라고 말해 보세요';
+    out.textContent = `듣고 있어요… ${trip.micTest}라고 말해 보세요`;
     const heard = await listenOnce(
       (p) => (out.textContent = `듣고 있어요… ${p}`),
       () => undefined,
@@ -262,13 +322,14 @@ async function start() {
   $('settings-button').addEventListener('click', () => {
     const list = $('jump-list');
     list.replaceChildren();
-    trip.forEach((c, i) => {
+    trip.chapters.forEach((c, i) => {
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'jump';
       b.disabled = i > progress.reached;
-      b.textContent = `${c.ja} · ${c.ko}${i > progress.reached ? ' 🔒' : ''}`;
+      b.textContent = `${c.local} · ${c.ko}${i > progress.reached ? ' 🔒' : ''}`;
+      b.lang = trip.lang;
       b.addEventListener('click', () => {
         show('settings', false);
         void enter(i, true);
@@ -284,8 +345,15 @@ async function start() {
     world.pause(dialogue.isOpen || busy);
     refresh();
   });
+  $('switch-trip').addEventListener('click', () => {
+    show('settings', false);
+    show('hud-top', false);
+    show('hint', false);
+    renderTitle();
+    show('title', true);
+  });
   $('reset-button').addEventListener('click', () => {
-    if (!confirm('지금까지 한 대화 기록을 지우고 공항부터 다시 시작할까요?')) return;
+    if (!confirm(`${trip.title}의 대화 기록을 지우고 처음부터 다시 시작할까요?`)) return;
     progress.reset();
     show('settings', false);
     void enter(0, true);
@@ -302,15 +370,17 @@ async function start() {
   $('talk-button').addEventListener('click', () => near && void talkTo(near));
   $('exit-button').addEventListener('click', () => void leave());
 
-  // for browser checks and quick testing: ?chapter=2 opens that place directly
-  const jump = new URLSearchParams(location.search).get('chapter');
+  // for browser checks and quick testing: ?trip=chicago&chapter=2 opens that place directly
   (window as unknown as Record<string, unknown>).__machi = {
     npcScreen: (id: string) => world.npcScreen(id),
     exitScreen: () => world.exitScreen(),
     chapter: () => index,
+    trip: () => trip.id,
   };
+  await useTrip(trip);
   $('loading').remove();
-  if (jump !== null && trip[Number(jump)]) {
+  const jump = params.get('chapter');
+  if (jump !== null && trip.chapters[Number(jump)]) {
     await enter(Number(jump), false);
   } else {
     show('title', true);

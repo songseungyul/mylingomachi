@@ -1,13 +1,26 @@
 // Screenshots of every place (PC and phone size) for checking how they look.
 //
 //   npm run dev
-//   npm run shots -- http://localhost:5173/
+//   npm run shots -- http://localhost:5173/                              (Fukuoka, all 10 places)
+//   npm run shots -- http://localhost:5173/ --trip chicago               (Chicago, all 9 places)
+//   npm run shots -- http://localhost:5173/ --trip chicago --only 2,3 --pc   (some places, PC size only)
 //
-// Writes e2e-out/place-N.png and e2e-out/mobile-place-N.png. Exits non-zero on page errors.
+// Writes e2e-out/place-N.png and e2e-out/mobile-place-N.png (Chicago:
+// chicago-place-N.png ...). Exits non-zero on page errors.
 import puppeteer from 'puppeteer-core';
 import { mkdirSync } from 'node:fs';
 
-const url = process.argv[2] ?? 'http://localhost:5173/';
+const args = process.argv.slice(2);
+const flag = (name) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const url = args[0] && !args[0].startsWith('--') ? args[0] : 'http://localhost:5173/';
+const trip = flag('--trip') ?? 'fukuoka';
+const count = trip === 'chicago' ? 9 : 10;
+const only = flag('--only')?.split(',').map(Number) ?? [...Array(count).keys()];
+const sizes = args.includes('--pc') ? [false] : args.includes('--mobile') ? [true] : [false, true];
+const prefix = trip === 'fukuoka' ? '' : `${trip}-`;
 const out = 'e2e-out';
 mkdirSync(out, { recursive: true });
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -18,8 +31,8 @@ const browser = await puppeteer.launch({
 });
 const errors = [];
 try {
-  for (const mobile of [false, true]) {
-    for (let chapter = 0; chapter < 10; chapter++) {
+  for (const mobile of sizes) {
+    for (const chapter of only) {
       const page = await browser.newPage();
       page.on('pageerror', (e) => errors.push(String(e)));
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -32,10 +45,10 @@ try {
       } else {
         await page.setViewport({ width: 1280, height: 800 });
       }
-      await page.goto(`${url}?chapter=${chapter}`, { waitUntil: 'networkidle0' });
+      await page.goto(`${url}?trip=${trip}&chapter=${chapter}`, { waitUntil: 'networkidle0' });
       await page.waitForFunction((c) => window.__machi?.chapter() === c && document.querySelector('#travel.hidden'), { timeout: 20000 }, chapter);
       await new Promise((r) => setTimeout(r, 1500));
-      await page.screenshot({ path: `${out}/${mobile ? 'mobile-' : ''}place-${chapter}.png` });
+      await page.screenshot({ path: `${out}/${mobile ? 'mobile-' : ''}${prefix}place-${chapter}.png` });
       await page.close();
     }
   }
@@ -46,4 +59,4 @@ if (errors.length) {
   console.error('page errors:', errors);
   process.exit(1);
 }
-console.log('ok: e2e-out/place-*.png');
+console.log(`ok: e2e-out/${prefix}place-*.png`);

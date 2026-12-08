@@ -1,7 +1,9 @@
-// Japanese speech recognition with the browser's Web Speech API (free; Chrome,
+// Speech recognition in the trip's language (Japanese or English) with the
+// browser's Web Speech API (free; Chrome,
 // Edge, Android Chrome and Safari). It needs a secure page: https or
 // localhost. On a phone opening the dev server by its LAN address (http)
 // the microphone is blocked, so the dialogue falls back to choosing.
+import { speechTag } from './lang';
 
 interface Alternative {
   transcript: string;
@@ -57,7 +59,7 @@ export function listenOnce(onPartial: (text: string) => void, onStopped: () => v
   if (!Ctor) return Promise.resolve({ texts: [], error: 'unsupported' });
   const rec = new Ctor();
   current = rec;
-  rec.lang = 'ja-JP';
+  rec.lang = speechTag();
   rec.interimResults = true;
   rec.continuous = false;
   rec.maxAlternatives = 5;

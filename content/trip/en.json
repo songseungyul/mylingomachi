@@ -1,0 +1,271 @@
+{
+  "format": 1,
+  "id": "trip-chicago",
+  "course": "en-sentence",
+  "section": 0,
+  "order": 0,
+  "title": "시카고 HIMSS 출장",
+  "goal": "오헤어 공항 입국부터 호텔, 시카고 관광, HIMSS 학회장, 출국까지 출장에서 실제로 하는 말",
+  "items": [],
+  "lessons": [],
+  "dialogues": [
+    {
+      "id": "chi-d1",
+      "title": "입국 심사",
+      "situation": "오헤어 공항 입국 심사대. HIMSS 학회 출장으로 5박을 머물고, 호텔은 학회장 옆 하얏트 리젠시다",
+      "lines": [
+        { "speaker": "other", "en": "Good afternoon. Passport, please.", "ko": "안녕하세요. 여권 주세요." },
+        { "speaker": "me", "item": "e11.passport" },
+        { "speaker": "other", "en": "What is the purpose of your visit?", "ko": "방문 목적이 무엇인가요?" },
+        { "speaker": "me", "item": "e11.business" },
+        { "speaker": "other", "en": "What kind of business?", "ko": "어떤 일로 오셨어요?" },
+        { "speaker": "me", "ko": "HIMSS 학회에 참석해요.", "en": "I | am attending | the HIMSS conference.", "roles": "S V O" },
+        { "speaker": "other", "en": "How long will you stay?", "ko": "얼마나 머무세요?" },
+        { "speaker": "me", "ko": "5박 머물 거예요.", "en": "I | will stay | for five nights.", "roles": "S V T" },
+        { "speaker": "other", "en": "Where are you staying?", "ko": "어디에 묵으세요?" },
+        { "speaker": "me", "ko": "하얏트 리젠시 호텔에 묵어요.", "en": "I | am staying | at the Hyatt Regency.", "roles": "S V P" },
+        { "speaker": "other", "en": "What do you do?", "ko": "무슨 일을 하세요?" },
+        { "speaker": "me", "ko": "한국의 병원에서 일해요.", "en": "I | work | at a hospital | in Korea.", "roles": "S V P P" },
+        { "speaker": "other", "en": "Okay. Welcome to the United States.", "ko": "네. 미국에 오신 걸 환영합니다." }
+      ]
+    },
+    {
+      "id": "chi-d2",
+      "title": "세관",
+      "situation": "짐을 찾아 세관 검사대를 지난다",
+      "lines": [
+        { "speaker": "other", "en": "Do you have anything to declare?", "ko": "신고할 물건 있어요?" },
+        { "speaker": "me", "item": "e11.nothing" },
+        { "speaker": "other", "en": "Any food, like fruit or meat?", "ko": "과일이나 고기 같은 음식은요?" },
+        { "speaker": "me", "ko": "아니요, 음식은 없어요.", "en": "No, | I | don't have | any food.", "roles": "X S V O" },
+        { "speaker": "other", "en": "Okay. You can go.", "ko": "네. 가셔도 돼요." }
+      ]
+    },
+    {
+      "id": "chi-d3",
+      "title": "택시 타기",
+      "situation": "공항 밖 택시 승차장. 호텔까지 택시로 간다",
+      "lines": [
+        { "speaker": "other", "en": "Hi! Where to?", "ko": "안녕하세요! 어디로 가세요?" },
+        { "speaker": "me", "ko": "하얏트 리젠시 맥코믹 플레이스로 가 주세요.", "en": "To the Hyatt Regency McCormick Place, | please.", "roles": "P X" },
+        { "speaker": "other", "en": "Sure. Can I put your bags in the trunk?", "ko": "네. 가방은 트렁크에 넣을까요?" },
+        { "speaker": "me", "ko": "네, 고마워요.", "en": "Yes, | thank you.", "roles": "X X" },
+        { "speaker": "other", "en": "It takes about forty minutes.", "ko": "40분쯤 걸려요." },
+        { "speaker": "me", "ko": "카드로 계산할 수 있어요?", "en": "Can | I | pay | by card?", "roles": "A S V X" },
+        { "speaker": "other", "en": "Yes, of course.", "ko": "네, 물론이죠." }
+      ]
+    },
+    {
+      "id": "chi-d4",
+      "title": "호텔 체크인",
+      "situation": "하얏트 리젠시 맥코믹 플레이스 프런트. 4월 9일까지 5박이다",
+      "lines": [
+        { "speaker": "other", "en": "Welcome to the Hyatt Regency. Checking in?", "ko": "하얏트 리젠시에 오신 걸 환영합니다. 체크인하세요?" },
+        { "speaker": "me", "item": "e11.reservation" },
+        { "speaker": "other", "en": "May I see your passport, please?", "ko": "여권 좀 보여 주시겠어요?" },
+        { "speaker": "me", "item": "e11.passport" },
+        { "speaker": "other", "en": "Thank you. Five nights, until April ninth.", "ko": "감사합니다. 4월 9일까지 5박이시네요." },
+        { "speaker": "me", "ko": "맞아요.", "en": "That's | right.", "roles": "SV C" },
+        { "speaker": "other", "en": "Here is your key card. Your room is on the twelfth floor.", "ko": "여기 카드키요. 방은 12층이에요." },
+        { "speaker": "me", "ko": "아침 식사는 몇 시예요?", "en": "What time | is | breakfast?", "roles": "A V S" },
+        { "speaker": "other", "en": "From six thirty to ten, on the second floor.", "ko": "6시 반부터 10시까지, 2층이에요." },
+        { "speaker": "me", "ko": "정말 고마워요.", "en": "Thank you | very much.", "roles": "X X" }
+      ]
+    },
+    {
+      "id": "chi-d5",
+      "title": "관광 물어보기",
+      "situation": "호텔 컨시어지에게 내일 둘러볼 곳을 묻는다",
+      "lines": [
+        { "speaker": "other", "en": "Good evening. How can I help you?", "ko": "안녕하세요. 무엇을 도와드릴까요?" },
+        { "speaker": "me", "ko": "내일 시내를 구경하고 싶어요.", "en": "I | want to see | the city | tomorrow.", "roles": "S V O T" },
+        { "speaker": "other", "en": "You should visit Millennium Park. And take an architecture boat tour!", "ko": "밀레니엄 파크에 가 보세요. 건축 보트 투어도 해 보시고요!" },
+        { "speaker": "me", "ko": "밀레니엄 파크는 어떻게 가요?", "en": "How | can | I | get | to Millennium Park?", "roles": "A A S V P" },
+        { "speaker": "other", "en": "Take the Green Line train, or a taxi. It's about fifteen minutes.", "ko": "그린 라인 열차나 택시를 타세요. 15분쯤 걸려요." },
+        { "speaker": "me", "ko": "보트 투어 표는 어디서 사요?", "en": "Where | can | I | buy | boat tour tickets?", "roles": "A A S V O" },
+        { "speaker": "other", "en": "At the dock on the river, or online.", "ko": "강가 선착장이나 온라인에서요." },
+        { "speaker": "me", "ko": "도와줘서 고마워요.", "en": "Thank you | for your help.", "roles": "X X" }
+      ]
+    },
+    {
+      "id": "chi-d6",
+      "title": "클라우드 게이트",
+      "situation": "밀레니엄 파크의 커다란 거울 조형물 앞. 옆 사람에게 말을 건다",
+      "lines": [
+        { "speaker": "me", "ko": "실례지만, 이게 뭐예요?", "en": "Excuse me, | what | is | this?", "roles": "X A V S" },
+        { "speaker": "other", "en": "It's Cloud Gate. People call it The Bean.", "ko": "클라우드 게이트예요. 다들 '콩'이라고 불러요." },
+        { "speaker": "me", "ko": "커다란 콩처럼 생겼네요!", "en": "It | looks like | a big bean!", "roles": "S V C" },
+        { "speaker": "other", "en": "Ha, it does! Where are you from?", "ko": "하하, 그렇죠! 어디에서 오셨어요?" },
+        { "speaker": "me", "item": "e01.korea" },
+        { "speaker": "other", "en": "Welcome to Chicago! Enjoy the park.", "ko": "시카고에 온 걸 환영해요! 공원 구경 잘 하세요." }
+      ]
+    },
+    {
+      "id": "chi-d7",
+      "title": "핫도그 사기",
+      "situation": "공원 앞 핫도그 가게. 시카고식 핫도그에는 케첩을 안 뿌린다",
+      "lines": [
+        { "speaker": "other", "en": "Hi there! What can I get you?", "ko": "안녕하세요! 뭘 드릴까요?" },
+        { "speaker": "me", "ko": "핫도그 세 개 주세요.", "en": "Three hot dogs, | please.", "roles": "O X" },
+        { "speaker": "other", "en": "Do you want everything on them?", "ko": "재료 전부 올려 드릴까요?" },
+        { "speaker": "me", "ko": "네, 근데 케첩은 빼 주세요.", "en": "Yes, | but | no ketchup, | please.", "roles": "X J O X" },
+        { "speaker": "other", "en": "Ha! No ketchup in Chicago. That's fifteen dollars.", "ko": "하하! 시카고에선 케첩 안 넣죠. 15달러예요." },
+        { "speaker": "me", "ko": "여기요.", "en": "Here | you go.", "roles": "X X" },
+        { "speaker": "other", "en": "Thanks. Enjoy!", "ko": "고마워요. 맛있게 드세요!" }
+      ]
+    },
+    {
+      "id": "chi-d8",
+      "title": "보트 투어 표 사기",
+      "situation": "시카고 강가 선착장 매표소. 동료 둘과 셋이다",
+      "lines": [
+        { "speaker": "other", "en": "Hi! Are you here for the architecture tour?", "ko": "안녕하세요! 건축 투어 오셨어요?" },
+        { "speaker": "me", "ko": "네. 다음 투어 표 세 장 주세요.", "en": "Yes. | Three tickets | for the next tour, | please.", "roles": "X O T X" },
+        { "speaker": "other", "en": "The next tour is at two o'clock. It's about seventy-five minutes.", "ko": "다음 투어는 2시예요. 75분쯤 걸려요." },
+        { "speaker": "me", "ko": "얼마예요?", "en": "How much | is | it?", "roles": "A V S" },
+        { "speaker": "other", "en": "It's fifty dollars each.", "ko": "한 사람에 50달러예요." },
+        { "speaker": "me", "ko": "밖에 앉을 수 있어요?", "en": "Can | we | sit | outside?", "roles": "A S V P" },
+        { "speaker": "other", "en": "Sure. The top deck is open. Bring a jacket, it's windy!", "ko": "그럼요. 위층 갑판이 열려 있어요. 바람 부니까 재킷 챙기세요!" },
+        { "speaker": "me", "ko": "네, 고마워요!", "en": "Okay, | thanks!", "roles": "X X" }
+      ]
+    },
+    {
+      "id": "chi-d9",
+      "title": "배 위에서",
+      "situation": "보트 투어 가이드가 강가의 높은 건물들을 설명한다",
+      "lines": [
+        { "speaker": "other", "en": "That tall black building is the Willis Tower.", "ko": "저 높고 검은 건물이 윌리스 타워예요." },
+        { "speaker": "me", "ko": "얼마나 높아요?", "en": "How tall | is | it?", "roles": "A V S" },
+        { "speaker": "other", "en": "It has one hundred and ten floors.", "ko": "110층이에요." },
+        { "speaker": "me", "ko": "꼭대기에 올라갈 수 있어요?", "en": "Can | we | go | to the top?", "roles": "A S V P" },
+        { "speaker": "other", "en": "Yes! The Skydeck is on the hundred and third floor.", "ko": "네! 스카이덱이 103층에 있어요." },
+        { "speaker": "me", "ko": "이번 주에 거기 갈 거예요.", "en": "We | will go | there | this week.", "roles": "S V P T" },
+        { "speaker": "other", "en": "Great! Go at night. The view is beautiful.", "ko": "좋아요! 밤에 가 보세요. 경치가 아름다워요." }
+      ]
+    },
+    {
+      "id": "chi-d10",
+      "title": "학회 등록",
+      "situation": "맥코믹 플레이스 등록 데스크. 온라인으로 미리 등록했다",
+      "lines": [
+        { "speaker": "other", "en": "Good morning! Welcome to HIMSS. Are you registered?", "ko": "좋은 아침이에요! HIMSS에 오신 걸 환영해요. 등록하셨어요?" },
+        { "speaker": "me", "ko": "네, 온라인으로 등록했어요.", "en": "Yes, | I | registered | online.", "roles": "X S V P" },
+        { "speaker": "other", "en": "Great. Can I see your confirmation email?", "ko": "좋아요. 확인 메일 보여 주시겠어요?" },
+        { "speaker": "me", "ko": "여기 있어요.", "en": "Here | it | is.", "roles": "X S V" },
+        { "speaker": "other", "en": "Thank you. Here is your badge. Please wear it at all times.", "ko": "감사합니다. 배지 여기 있어요. 항상 달고 다니세요." },
+        { "speaker": "me", "ko": "전시장은 어디예요?", "en": "Where | is | the exhibition hall?", "roles": "A V S" },
+        { "speaker": "other", "en": "Go straight and take the escalator up.", "ko": "쭉 가서 에스컬레이터로 올라가세요." },
+        { "speaker": "me", "ko": "고마워요. 좋은 하루 보내세요.", "en": "Thank you. | Have | a nice day.", "roles": "X V O" }
+      ]
+    },
+    {
+      "id": "chi-d11",
+      "title": "AI 솔루션 부스",
+      "situation": "전시장의 의료 AI 회사 부스. 직원이 말을 건다",
+      "lines": [
+        { "speaker": "other", "en": "Hi there! Can I help you?", "ko": "안녕하세요! 도와드릴까요?" },
+        { "speaker": "me", "ko": "AI 솔루션에 관심이 있어요.", "en": "I | am interested in | your AI solution.", "roles": "S V O" },
+        { "speaker": "other", "en": "Great! It helps doctors write their notes automatically.", "ko": "좋아요! 의사들이 기록을 자동으로 쓰도록 도와줘요." },
+        { "speaker": "me", "ko": "한국어로도 되나요?", "en": "Does | it | work | in Korean?", "roles": "A S V X" },
+        { "speaker": "other", "en": "Not yet, but we are working on it.", "ko": "아직은요. 하지만 준비하고 있어요." },
+        { "speaker": "me", "ko": "데모를 볼 수 있을까요?", "en": "Can | I | see | a demo?", "roles": "A S V O" },
+        { "speaker": "other", "en": "Of course. Please have a seat.", "ko": "물론이죠. 앉으세요." }
+      ]
+    },
+    {
+      "id": "chi-d12",
+      "title": "명함 교환",
+      "situation": "전자의무기록(EMR) 회사 부스에서 담당자와 인사한다",
+      "lines": [
+        { "speaker": "other", "en": "Nice to meet you. Here's my card.", "ko": "반가워요. 제 명함이에요." },
+        { "speaker": "me", "ko": "저도 반가워요.", "en": "Nice to meet you, | too.", "roles": "X X" },
+        { "speaker": "me", "ko": "이건 제 명함이에요.", "en": "This | is | my card.", "roles": "S V C" },
+        { "speaker": "other", "en": "Thank you. Where are you from?", "ko": "고마워요. 어디에서 오셨어요?" },
+        { "speaker": "me", "ko": "한국의 병원에서 왔어요.", "en": "I | am | from a hospital | in Korea.", "roles": "S V C P" },
+        { "speaker": "other", "en": "Great. Let's keep in touch.", "ko": "좋아요. 계속 연락해요." },
+        { "speaker": "me", "ko": "그럼요. 이메일 드릴게요.", "en": "Sure. | I | will email | you.", "roles": "X S V O" }
+      ]
+    },
+    {
+      "id": "chi-d13",
+      "title": "세션 질문",
+      "situation": "병원 AI 도입 사례 발표가 끝났다. 발표자에게 질문한다",
+      "lines": [
+        { "speaker": "other", "en": "Any questions?", "ko": "질문 있으세요?" },
+        { "speaker": "me", "ko": "좋은 발표 감사합니다.", "en": "Thank you | for the great talk.", "roles": "X X" },
+        { "speaker": "me", "ko": "질문이 하나 있어요.", "en": "I | have | a question.", "roles": "S V O" },
+        { "speaker": "other", "en": "Sure, go ahead.", "ko": "네, 말씀하세요." },
+        { "speaker": "me", "ko": "(도입하는 데) 얼마나 걸렸어요?", "en": "How long | did | it | take?", "roles": "A A S V" },
+        { "speaker": "other", "en": "About one year. The hardest part was training the staff.", "ko": "1년쯤이요. 제일 어려운 건 직원 교육이었어요." },
+        { "speaker": "me", "ko": "정말 도움이 돼요.", "en": "That | is | very helpful.", "roles": "S V C" }
+      ]
+    },
+    {
+      "id": "chi-d14",
+      "title": "커피 브레이크",
+      "situation": "세션 사이 쉬는 시간. 옆에 선 참가자가 말을 건다",
+      "lines": [
+        { "speaker": "other", "en": "Hi! Is this your first HIMSS?", "ko": "안녕하세요! HIMSS 처음이세요?" },
+        { "speaker": "me", "ko": "네, 처음이에요.", "en": "Yes, | it | is | my first time.", "roles": "X S V C" },
+        { "speaker": "other", "en": "Which session did you like best?", "ko": "어느 세션이 제일 좋았어요?" },
+        { "speaker": "me", "ko": "AI 세션이 제일 좋았어요.", "en": "I | liked | the AI session | the best.", "roles": "S V O X" },
+        { "speaker": "other", "en": "Me too! What are you doing tonight?", "ko": "저도요! 오늘 밤엔 뭐 하세요?" },
+        { "speaker": "me", "ko": "윌리스 타워에 가요.", "en": "I | am going | to the Willis Tower.", "roles": "S V P" },
+        { "speaker": "other", "en": "Good choice. The view is amazing at night.", "ko": "잘 골랐어요. 밤 경치가 끝내줘요." }
+      ]
+    },
+    {
+      "id": "chi-d15",
+      "title": "스카이덱 표 사기",
+      "situation": "윌리스 타워 스카이덱 매표소. 동료 둘과 셋이다",
+      "lines": [
+        { "speaker": "other", "en": "Hi! How many tickets?", "ko": "안녕하세요! 표 몇 장이요?" },
+        { "speaker": "me", "ko": "어른 세 명이요.", "en": "Three adults, | please.", "roles": "O X" },
+        { "speaker": "other", "en": "Okay. There is a line for The Ledge. It's about thirty minutes.", "ko": "네. 레지는 줄이 있어요. 30분쯤 기다려요." },
+        { "speaker": "me", "ko": "레지가 뭐예요?", "en": "What | is | The Ledge?", "roles": "A V S" },
+        { "speaker": "other", "en": "It's a glass box. You can stand over the city!", "ko": "유리 상자예요. 도시 위에 서 볼 수 있어요!" },
+        { "speaker": "me", "ko": "멋지네요!", "en": "That | sounds | great!", "roles": "S V C" }
+      ]
+    },
+    {
+      "id": "chi-d16",
+      "title": "유리 발코니",
+      "situation": "103층 유리 발코니(레지) 앞. 직원이 안내한다",
+      "lines": [
+        { "speaker": "other", "en": "Next, please! Step onto the glass.", "ko": "다음 분! 유리 위로 올라서세요." },
+        { "speaker": "me", "ko": "조금 무서워요.", "en": "I | am | a little scared.", "roles": "S V C" },
+        { "speaker": "other", "en": "Don't worry. It's very safe. Look down!", "ko": "걱정 마세요. 아주 안전해요. 아래를 보세요!" },
+        { "speaker": "me", "ko": "와, 도시 전체가 보여요!", "en": "Wow, | I | can see | the whole city!", "roles": "X S V O" },
+        { "speaker": "other", "en": "Smile! I'll take your picture.", "ko": "웃으세요! 사진 찍어 드릴게요." },
+        { "speaker": "me", "ko": "정말 고마워요!", "en": "Thank you | so much!", "roles": "X X" }
+      ]
+    },
+    {
+      "id": "chi-d17",
+      "title": "탑승 수속",
+      "situation": "4월 9일 아침, 오헤어 공항 항공사 카운터",
+      "lines": [
+        { "speaker": "other", "en": "Good morning. Where are you flying today?", "ko": "좋은 아침이에요. 오늘 어디로 가세요?" },
+        { "speaker": "me", "ko": "서울로 가요.", "en": "I | am flying | to Seoul.", "roles": "S V P" },
+        { "speaker": "other", "en": "May I see your passport? Any bags to check?", "ko": "여권 보여 주시겠어요? 부칠 짐 있으세요?" },
+        { "speaker": "me", "ko": "네, 가방 하나요.", "en": "Yes, | one bag.", "roles": "X O" },
+        { "speaker": "other", "en": "Would you like a window seat or an aisle seat?", "ko": "창가 자리와 통로 자리 중 어디로 드릴까요?" },
+        { "speaker": "me", "ko": "통로 쪽 자리 주세요.", "en": "An aisle seat, | please.", "roles": "O X" },
+        { "speaker": "other", "en": "Here is your boarding pass. Have a safe flight!", "ko": "탑승권 여기 있어요. 안전한 비행 되세요!" }
+      ]
+    },
+    {
+      "id": "chi-d18",
+      "title": "보안 검색",
+      "situation": "출국 보안 검색대. 바구니에 짐을 올린다",
+      "lines": [
+        { "speaker": "other", "en": "Laptops and liquids go in a separate bin, please.", "ko": "노트북과 액체류는 바구니에 따로 넣어 주세요." },
+        { "speaker": "me", "ko": "신발도 벗어야 해요?", "en": "Do | I | need to take off | my shoes?", "roles": "A S V O" },
+        { "speaker": "other", "en": "Yes, please. And your belt, too.", "ko": "네. 벨트도요." },
+        { "speaker": "me", "ko": "재킷은 입고 있어도 돼요?", "en": "Can | I | keep | my jacket on?", "roles": "A S V O" },
+        { "speaker": "other", "en": "No, the jacket goes in the bin, too.", "ko": "아니요, 재킷도 바구니에 넣어요." },
+        { "speaker": "me", "ko": "알겠어요.", "en": "All right.", "roles": "X" }
+      ]
+    }
+  ]
+}

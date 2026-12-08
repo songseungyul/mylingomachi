@@ -7,6 +7,7 @@
   "scripts": {
     "sync-content": "node scripts/sync-content.mjs",
     "build-trip": "python scripts/build-trip.py",
+    "check-trip-en": "python scripts/check-trip-en.py",
     "predev": "npm run sync-content",
     "dev": "vite",
     "predev:phone": "npm run sync-content",

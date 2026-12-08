@@ -136,8 +136,8 @@ export class World {
       this.place.root.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           o.geometry.dispose();
-          const m = o.material as THREE.MeshBasicMaterial;
-          if (m.map) m.map.dispose();
+          // one material, or one per face group; free their canvas textures
+          for (const m of ([] as THREE.Material[]).concat(o.material)) (m as THREE.MeshBasicMaterial).map?.dispose();
         }
       });
     }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#4f46e5" />
-    <title>Mylingo Machi · 후쿠오카 가족여행</title>
+    <title>Mylingo Machi</title>
     <link rel="icon" type="image/png" href="./icon.png" />
   </head>
   <body>
@@ -14,7 +14,7 @@
       <div class="hud-left">
         <div class="place-card">
           <div id="place-day" class="place-day"></div>
-          <div id="place-ja" class="place-ja" lang="ja"></div>
+          <div id="place-local" class="place-local"></div>
           <div id="place-ko" class="place-ko"></div>
         </div>
         <details id="quests" class="quests">
@@ -54,8 +54,9 @@
     <section id="title" class="screen hidden">
       <div class="screen-card">
         <div class="title-kicker">Mylingo Machi</div>
-        <h1 class="title-main">후쿠오카 가족여행</h1>
-        <p class="title-sub">공항에 내려 초밥집, 유후인, 골프장, 후쿠오카 타워를 거쳐 마지막 밤 이자카야까지.<br />만나는 사람들과 <b>직접 일본어로 말하며</b> 여행해요.</p>
+        <div id="trip-picker" class="trip-picker" role="group" aria-label="여행 고르기"></div>
+        <h1 id="title-main" class="title-main"></h1>
+        <p id="title-sub" class="title-sub"></p>
         <ol id="route" class="route"></ol>
         <div class="mic-test">
           <button id="mic-test" class="secondary" type="button">🎤 마이크 확인하기</button>
@@ -70,7 +71,7 @@
     <section id="travel" class="travel hidden">
       <div class="travel-card">
         <div id="travel-day" class="travel-day"></div>
-        <div id="travel-ja" class="travel-ja" lang="ja"></div>
+        <div id="travel-local" class="travel-local"></div>
         <div id="travel-ko" class="travel-ko"></div>
         <ol id="travel-route" class="route small"></ol>
         <p id="travel-text" class="travel-text"></p>
@@ -83,22 +84,23 @@
           <h2>설정</h2>
           <button id="settings-close" class="icon-button" type="button" aria-label="닫기">✕</button>
         </div>
-        <label class="setting"><input id="set-pron" type="checkbox" /> <span><b>한글 발음 바로 보이기</b><br /><small>끄면 내 차례에 뜻만 보이고, 발음은 💡를 눌러야 보여요 (도전 모드)</small></span></label>
-        <label class="setting"><input id="set-ja" type="checkbox" /> <span><b>일본어 글자 보이기</b><br /><small>한글 발음 아래에 일본어 원문</small></span></label>
+        <label class="setting"><input id="set-pron" type="checkbox" /> <span><b id="set-pron-title">한글 발음 바로 보이기</b><br /><small id="set-pron-help"></small></span></label>
+        <label id="set-ja-row" class="setting"><input id="set-ja" type="checkbox" /> <span><b>일본어 글자 보이기</b><br /><small>한글 발음 아래에 일본어 원문</small></span></label>
         <label class="setting"><input id="set-mic" type="checkbox" /> <span><b>내 차례에 마이크 저절로 켜기</b><br /><small>마이크를 한 번 허용한 뒤부터</small></span></label>
         <h3>장소 바로 가기</h3>
         <ol id="jump-list" class="jump-list"></ol>
+        <button id="switch-trip" class="secondary wide" type="button">🧳 다른 여행 고르기</button>
         <button id="reset-button" class="link-button danger" type="button">처음부터 다시 여행하기</button>
       </div>
     </section>
 
     <section id="ending" class="screen hidden">
       <div class="screen-card">
-        <div class="title-kicker">おつかれさまでした!</div>
-        <h1 class="title-main">후쿠오카 여행 완료 🎉</h1>
+        <div id="ending-kicker" class="title-kicker"></div>
+        <h1 id="ending-title" class="title-main"></h1>
         <p id="ending-stats" class="title-sub"></p>
         <div class="title-actions">
-          <button id="ending-stay" class="secondary" type="button">텐진 더 돌아다니기</button>
+          <button id="ending-stay" class="secondary" type="button"></button>
           <button id="ending-again" class="primary" type="button">처음부터 다시</button>
         </div>
       </div>

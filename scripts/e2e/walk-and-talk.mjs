@@ -1,21 +1,26 @@
-// Browser check of the whole trip: title → mic check → airport (3 talks) →
-// rental car (2) → sushi (2) → Airbnb (1) → Yufuin (3) → golf (2) → Fukuoka Tower (2) →
-// seaside restaurant (3) → Tenjin (5 talks) → izakaya (1) → ending, and screenshots of each
-// place. Walks by tapping people and the exit like a player would. Answers
+// Browser check of a whole trip: title → mic check → every place → ending, and
+// screenshots of each place.
+//   Fukuoka (Japanese): airport (3 talks) → rental car (2) → sushi (2) → Airbnb (1) →
+//   Yufuin (3) → golf (2) → Fukuoka Tower (2) → seaside restaurant (3) → Tenjin (5) → izakaya (1)
+//   Chicago (English, --trip chicago): O'Hare (4) → Hyatt (2) → Millennium Park (3) →
+//   river cruise (2) → registration (2) → expo (2) → session (2) → Skydeck (2) → departure (2) Walks by tapping people and the exit like a player would. Answers
 // out loud through a stand-in for the browser's speech recognizer that
 // "hears" the expected phrase (once, it mishears first, to check retrying).
 // Drives the installed Chrome (no browser download).
 //
 //   npm run dev
-//   npm run e2e -- http://localhost:5173/          (PC screen)
-//   npm run e2e:mobile                              (phone screen, touch)
+//   npm run e2e -- http://localhost:5173/                   (PC screen)
+//   npm run e2e:mobile                                       (phone screen, touch)
+//   npm run e2e -- http://localhost:5173/ --trip chicago     (the English trip)
 //
 // Screenshots go to e2e-out/. Exits non-zero on any page error.
 import puppeteer from 'puppeteer-core';
 import { mkdirSync } from 'node:fs';
 
-const url = process.argv[2] ?? 'http://localhost:5173/';
-const mobile = process.argv.includes('--mobile');
+const args = process.argv.slice(2);
+const url = args[0] && !args[0].startsWith('--') ? args[0] : 'http://localhost:5173/';
+const mobile = args.includes('--mobile');
+const tripId = args.includes('--trip') ? args[args.indexOf('--trip') + 1] : 'fukuoka';
 const out = 'e2e-out';
 mkdirSync(out, { recursive: true });
 
@@ -29,7 +34,7 @@ const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-const shot = (name) => page.screenshot({ path: `${out}/${mobile ? 'mobile-' : ''}${name}.png` });
+const shot = (name) => page.screenshot({ path: `${out}/${mobile ? 'mobile-' : ''}${tripId === 'fukuoka' ? '' : `${tripId}-`}${name}.png` });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 await page.evaluateOnNewDocument(() => {
@@ -39,7 +44,7 @@ await page.evaluateOnNewDocument(() => {
   class FakeRecognition {
     start() {
       setTimeout(() => {
-        const expect = document.querySelector('[data-expect]')?.dataset.expect ?? 'こんにちは';
+        const expect = document.querySelector('[data-expect]')?.dataset.expect ?? (document.querySelector('.trip-option.on')?.textContent?.includes('영어') ? 'hello' : 'こんにちは');
         const said = window.__e2eMiss > 0 ? (window.__e2eMiss--, 'えーと') : expect;
         this.onresult?.({ resultIndex: 0, results: { length: 1, 0: { isFinal: true, length: 1, 0: { transcript: said } } } });
         this.onspeechend?.();
@@ -169,6 +174,17 @@ async function leave(label) {
   throw new Error(`could not leave via ${label}`);
 }
 
+/** One stop: talk to these people (in order), then leave. */
+async function stop(n, chapter, label, ids) {
+  console.log(`${n} ${label}`);
+  await waitPlace(chapter);
+  await shot(`${n}-${label}`);
+  for (const id of ids) {
+    await talkTo(id);
+    await finishDialogue(`${n}-${id}`);
+  }
+}
+
 try {
   if (mobile) {
     await page.emulate({
@@ -182,12 +198,47 @@ try {
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForSelector('#title:not(.hidden)', { timeout: 15000 });
+  if (tripId !== 'fukuoka') {
+    // pick the trip on the title screen, as a player would
+    const options = await page.$$('.trip-option');
+    await options[1].click();
+    await page.waitForFunction((t) => window.__machi?.trip() === t, { timeout: 5000 }, tripId);
+  }
   await page.click('#mic-test');
   await page.waitForSelector('.mic-test-result.good', { timeout: 5000 });
   console.log('mic check:', await page.$eval('#mic-test-result', (e) => e.textContent));
   await shot('0-title');
   await page.click('#start-button');
 
+  if (tripId === 'chicago') {
+    await page.evaluate(() => (window.__e2eMiss = 1));
+    await stop(1, 0, 'ohare', ['officer', 'customs', 'bagclaim', 'taxi']);
+    await leave('ohare');
+    await stop(2, 1, 'hyatt', ['front', 'concierge']);
+    await leave('hyatt');
+    await stop(3, 2, 'millennium', ['local', 'photo', 'hotdog']);
+    await leave('millennium');
+    await stop(4, 3, 'river', ['ticket', 'guide']);
+    await leave('river');
+    await stop(5, 4, 'registration', ['registration', 'coffee']);
+    await leave('registration');
+    await stop(6, 5, 'expo', ['aibooth', 'emrbooth']);
+    await leave('expo');
+    await stop(7, 6, 'session', ['speaker', 'attendee']);
+    await leave('session');
+    await stop(8, 7, 'skydeck', ['ticket', 'ledge']);
+    await leave('skydeck');
+    await stop(9, 8, 'departure', ['checkin', 'security']);
+    await leave('departure');
+  } else await fukuoka();
+  await page.waitForSelector('#ending:not(.hidden)', { timeout: 10000 });
+  console.log('ending:', await page.$eval('#ending-stats', (e) => e.textContent));
+  await shot('11-ending');
+} finally {
+  await browser.close();
+}
+
+async function fukuoka() {
   console.log('1 airport');
   await waitPlace(0);
   await shot('1-airport');
@@ -208,17 +259,6 @@ try {
   }
   await leave('rental');
 
-  /** One stop: talk to these people (in order), then leave. */
-  async function stop(n, chapter, label, ids) {
-    console.log(`${n} ${label}`);
-    await waitPlace(chapter);
-    await shot(`${n}-${label}`);
-    for (const id of ids) {
-      await talkTo(id);
-      await finishDialogue(`${n}-${id}`);
-    }
-  }
-
   await stop(3, 2, 'sushi', ['staff', 'chef']);
   await leave('sushi');
   await stop(4, 3, 'minpaku', ['host']);
@@ -236,11 +276,6 @@ try {
   await leave('tenjin');
   await stop(10, 9, 'izakaya', ['master']);
   await leave('izakaya');
-  await page.waitForSelector('#ending:not(.hidden)', { timeout: 10000 });
-  console.log('ending:', await page.$eval('#ending-stats', (e) => e.textContent));
-  await shot('11-ending');
-} finally {
-  await browser.close();
 }
 
 if (errors.length) {

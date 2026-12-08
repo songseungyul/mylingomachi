@@ -5,9 +5,15 @@
 // Additions for the web recognizer: digits are read as kanji numbers
 // ("4日" = "四日"), Latin letters ignore case, and a few loanwords the
 // recognizer spells in English are folded back ("Wi-Fi" = "ワイファイ").
-import { type Item, jaDisplay } from './content';
+//
+// English follows Mylingo's lib/engine/english_speech_match.dart: words
+// compared after lower-casing, removing punctuation and spelling out
+// contractions and digits; pass at 80% of the words.
+import type { Item } from './content';
+import { lang } from './lang';
 
 export const PASS_MARK = 0.75;
+export const PASS_MARK_EN = 0.8;
 
 const IGNORED = /[\s、。，．,.!?！？・「」『』〜~ー\-]/g;
 const ALIASES: [RegExp, string][] = [[/wi-?fi/gi, 'わいふぁい']];
@@ -68,8 +74,65 @@ export function similarity(a: string, b: string): number {
 /** Best similarity between anything heard and the phrase (kanji or kana form). */
 export function bestMatch(target: Item, heard: string[]): number {
   let best = 0;
-  for (const h of heard) for (const form of [jaDisplay(target), target.tts]) best = Math.max(best, similarity(h, form));
+  for (const h of heard) for (const form of [target.text, target.tts]) best = Math.max(best, similarity(h, form));
   return best;
 }
 
-export const spokenCorrectly = (target: Item, heard: string[]) => bestMatch(target, heard) >= PASS_MARK;
+// ───────── English ─────────
+
+const CONTRACTIONS: Record<string, string> = {
+  "i'm": 'i am', "you're": 'you are', "he's": 'he is', "she's": 'she is', "it's": 'it is',
+  "that's": 'that is', "there's": 'there is', "we're": 'we are', "they're": 'they are',
+  "i've": 'i have', "you've": 'you have', "we've": 'we have', "i'll": 'i will', "you'll": 'you will',
+  "we'll": 'we will', "i'd": 'i would', "you'd": 'you would', "let's": 'let us',
+  "don't": 'do not', "doesn't": 'does not', "didn't": 'did not', "isn't": 'is not',
+  "aren't": 'are not', "wasn't": 'was not', "weren't": 'were not', "can't": 'cannot',
+  "won't": 'will not', "haven't": 'have not', "hasn't": 'has not', "couldn't": 'could not',
+  "shouldn't": 'should not', "how's": 'how is', "what's": 'what is', "where's": 'where is',
+};
+const NUMBERS: Record<string, string> = {
+  '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six',
+  '7': 'seven', '8': 'eight', '9': 'nine', '10': 'ten', '11': 'eleven', '12': 'twelve',
+  '20': 'twenty', '30': 'thirty',
+};
+const SPELLINGS: Record<string, string> = { ok: 'okay', 'wi-fi': 'wifi' };
+
+/** Lower case, no punctuation, contractions and small digits spelled out. */
+export function normalizeEn(s: string): string[] {
+  const t = s
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .replace(/é/g, 'e')
+    .replace(/-/g, '')
+    .replace(/[^a-z0-9' ]/g, ' ');
+  const out: string[] = [];
+  for (const w of t.trim().split(/\s+/)) {
+    const word = w.replace(/^'+|'+$/g, '');
+    if (!word) continue;
+    out.push(...(CONTRACTIONS[word] ?? NUMBERS[word] ?? SPELLINGS[word] ?? word).split(' '));
+  }
+  return out.join(' ').replace(/can not/g, 'cannot').replace(/'/g, '').split(' ').filter(Boolean);
+}
+
+function levenshteinWords(a: string[], b: string[]): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** 0..1 word-level similarity: one wrong word in a four-word sentence gives 0.75. */
+export function similarityEn(a: string, b: string): number {
+  const x = normalizeEn(a);
+  const y = normalizeEn(b);
+  if (!x.length && !y.length) return 1;
+  return 1 - levenshteinWords(x, y) / Math.max(x.length, y.length);
+}
+
+export function spokenCorrectly(target: Item, heard: string[]): boolean {
+  if (lang() === 'en') return heard.some((h) => [target.text, ...(target.alt ?? [])].some((form) => similarityEn(h, form) >= PASS_MARK_EN));
+  return bestMatch(target, heard) >= PASS_MARK;
+}
