@@ -17,6 +17,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "e2e": "node scripts/e2e/walk-and-talk.mjs",
+    "e2e:link": "node scripts/e2e/deep-link.mjs",
     "e2e:mobile": "node scripts/e2e/walk-and-talk.mjs http://localhost:5173/ --mobile",
     "shots": "node scripts/e2e/places.mjs"
   },

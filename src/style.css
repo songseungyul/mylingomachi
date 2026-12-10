@@ -237,6 +237,9 @@ button {
 
 .quests li {
   cursor: pointer;
+  /* a tap is a button press: no text selection (or Chrome's tap-to-search sheet) */
+  -webkit-user-select: none;
+  user-select: none;
   padding: 2px 4px;
   border-radius: 6px;
 }
@@ -259,6 +262,12 @@ button {
 
 .quests li.done {
   color: var(--good);
+}
+
+/* the conversation the Mylingo app sent us to */
+.quests li.target {
+  background: var(--primary-soft);
+  font-weight: 800;
 }
 
 .hud-right {
@@ -297,6 +306,33 @@ button {
 
 .hint .for-touch {
   display: none;
+}
+
+/* sent here from the Mylingo app for one conversation: say where to tap */
+.hint-target {
+  display: none;
+}
+
+.hint.targeting {
+  white-space: normal;
+  width: max-content;
+  max-width: 92vw;
+  text-align: center;
+}
+
+.hint.targeting .for-keys,
+.hint.targeting .for-touch {
+  display: none !important;
+}
+
+.hint.targeting .hint-target {
+  display: inline;
+  font-weight: 700;
+}
+
+/* a long title wraps the hint to two lines: keep the buttons above it */
+body:has(.hint.targeting:not(.hidden)) .action-bar {
+  bottom: max(76px, calc(env(safe-area-inset-bottom) + 66px));
 }
 
 @media (pointer: coarse), (max-width: 600px) {

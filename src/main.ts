@@ -24,9 +24,26 @@ function placeName(node: HTMLElement, text: string, lang: Lang) {
   node.classList.toggle('long', text.length > (lang === 'ja' ? 7 : 16));
 }
 
+/** Where a conversation is played: the first trip, place and person that have it. */
+function findDialogue(pool: Trip[], dialogue: string) {
+  for (const trip of pool) {
+    for (const [chapter, c] of trip.chapters.entries()) {
+      const npc = c.npcs.find((n) => n.dialogues.includes(dialogue));
+      if (npc) return { trip, chapter, npc: npc.id, dialogue };
+    }
+  }
+  return null;
+}
+
 async function start() {
   const params = new URLSearchParams(location.search);
   let trip: Trip = tripById(params.get('trip') ?? progress.lastTrip);
+  // ?trip=life4&dialogue=ja-u60-d1 (from the Mylingo app): open the place where
+  // that conversation is and walk to the person who has it
+  const wanted = params.get('dialogue');
+  const target = wanted ? findDialogue(params.get('trip') ? [trip] : trips, wanted) : null;
+  if (target) trip = target.trip;
+  let focusDialogue = target ? wanted : null;
   let course: Course = await courseFor(trip.lang);
   const dialogue = new DialogueWindow(course);
   let index = -1;
@@ -145,7 +162,7 @@ async function start() {
       for (const d of n.dialogues) {
         const li = document.createElement('li');
         const ok = progress.isDone(d);
-        li.className = ok ? 'done' : '';
+        li.className = `${ok ? 'done' : ''} ${d === focusDialogue ? 'target' : ''}`.trim();
         li.textContent = `${ok ? '✓' : n.required ? '●' : '○'} ${n.name} · ${titleOf(d)}`;
         li.title = '눌러서 이 사람에게 가기';
         li.addEventListener('click', () => {
@@ -167,6 +184,9 @@ async function start() {
       else toast(leaveHint());
     });
     list.append(out);
+    const aim = focusDialogue && chapter.npcs.find((n) => n.dialogues.includes(focusDialogue!));
+    $('hint').classList.toggle('targeting', !!aim);
+    if (aim) $('hint-target').textContent = `🎯 할 일에서 “${titleOf(focusDialogue!)}” 회화를 눌러요`;
     $('quest-count').textContent = chapter.toLeave === 'required' ? `할 일 ${count}/${total}` : `대화 ${count}/${total} · 목표 ${chapter.toLeave}개`;
     world.setExit(open, `${chapter.exit.icon} ${chapter.exit.label}`);
     updateButtons();
@@ -251,7 +271,7 @@ async function start() {
   async function talkTo(id: string) {
     if (busy || dialogue.isOpen) return;
     const n = npcById(id);
-    const next = n.dialogues.find((d) => !progress.isDone(d)) ?? n.dialogues[0];
+    const next = focusDialogue && n.dialogues.includes(focusDialogue) ? focusDialogue : (n.dialogues.find((d) => !progress.isDone(d)) ?? n.dialogues[0]);
     busy = true;
     world.focus(id);
     show('hint', false);
@@ -260,6 +280,7 @@ async function start() {
     if (result.completed) {
       const wasOpen = canLeave(chapter);
       progress.finish(next, result.accuracy);
+      if (next === focusDialogue) focusDialogue = null;
       if (!wasOpen && canLeave(chapter)) toast(`🎉 이제 “${chapter.exit.label}”로 갈 수 있어요`);
     }
     world.focus(null);
@@ -384,7 +405,13 @@ async function start() {
   await useTrip(trip);
   $('loading').remove();
   const jump = params.get('chapter');
-  if (jump !== null && trip.chapters[Number(jump)]) {
+  if (target) {
+    await enter(target.chapter, false);
+    // no walking there by itself: arriving starts the talk, and the voice needs
+    // a tap on the page first (Chrome blocks speech before any tap). The marked
+    // line in the open to-do list and the hint at the bottom say where to tap.
+    ($('quests') as HTMLDetailsElement).open = true;
+  } else if (jump !== null && trip.chapters[Number(jump)]) {
     await enter(Number(jump), false);
   } else {
     show('title', true);

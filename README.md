@@ -122,6 +122,7 @@ npm run e2e -- http://localhost:5173/                  # 후쿠오카: 공항부
 npm run e2e -- http://localhost:5173/ --trip chicago    # 시카고: 오헤어부터 출국까지
 npm run e2e -- http://localhost:5173/ --trip life1      # 일본 생활 섹션 1 (life1~life4): 모든 사람과 모든 회화
 npm run e2e:mobile                                      # 같은 확인을 폰 화면·터치로 (--trip chicago, --trip life3 도 됨)
+npm run e2e:link -- http://localhost:5173/              # Mylingo 앱이 여는 링크(?trip=lifeN&dialogue=…)로 그 회화가 열리는지
 npm run shots -- http://localhost:5173/                 # 장소 스크린샷 (e2e-out/), --trip chicago --only 2,3 --pc
 ```
 
