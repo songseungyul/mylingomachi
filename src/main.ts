@@ -82,6 +82,7 @@ async function start() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `trip-option ${t.id === trip.id ? 'on' : ''}`;
+      b.dataset.trip = t.id;
       b.setAttribute('aria-pressed', String(t.id === trip.id));
       b.innerHTML = `<span class="trip-flag">${t.flag}</span><span class="trip-name">${t.title}</span><span class="trip-lang">${t.langLabel}</span>`;
       b.addEventListener('click', () => {
@@ -376,6 +377,9 @@ async function start() {
     exitScreen: () => world.exitScreen(),
     chapter: () => index,
     trip: () => trip.id,
+    /** People here with a conversation still to do, in order. */
+    pending: () => chapter.npcs.filter((n) => !npcDone(n)).map((n) => n.id),
+    chapters: () => trip.chapters.length,
   };
   await useTrip(trip);
   $('loading').remove();

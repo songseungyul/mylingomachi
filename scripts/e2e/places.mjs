@@ -3,6 +3,7 @@
 //   npm run dev
 //   npm run shots -- http://localhost:5173/                              (Fukuoka, all 10 places)
 //   npm run shots -- http://localhost:5173/ --trip chicago               (Chicago, all 9 places)
+//   npm run shots -- http://localhost:5173/ --trip life3                 (일본 생활 섹션 3; life1..life4)
 //   npm run shots -- http://localhost:5173/ --trip chicago --only 2,3 --pc   (some places, PC size only)
 //
 // Writes e2e-out/place-N.png and e2e-out/mobile-place-N.png (Chicago:
@@ -17,7 +18,8 @@ const flag = (name) => {
 };
 const url = args[0] && !args[0].startsWith('--') ? args[0] : 'http://localhost:5173/';
 const trip = flag('--trip') ?? 'fukuoka';
-const count = trip === 'chicago' ? 9 : 10;
+const counts = { fukuoka: 10, chicago: 9, life1: 4, life2: 5, life3: 8, life4: 9 };
+const count = counts[trip] ?? 10;
 const only = flag('--only')?.split(',').map(Number) ?? [...Array(count).keys()];
 const sizes = args.includes('--pc') ? [false] : args.includes('--mobile') ? [true] : [false, true];
 const prefix = trip === 'fukuoka' ? '' : `${trip}-`;

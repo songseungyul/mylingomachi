@@ -3,7 +3,7 @@
 // someone is in reach, when you tap them, and when you reach the way out.
 import * as THREE from 'three';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { Person, faceToward, suitcase, type Look } from './kit';
+import { Person, PhoneProp, faceToward, suitcase, type Look } from './kit';
 import { NavGrid } from './nav';
 import type { Place, Walker } from './place';
 
@@ -22,11 +22,16 @@ export interface NpcSpec {
   id: string;
   name: string;
   look: Look;
+  /** On the phone: a ringing phone stands in their spot instead of a person. */
+  phone?: boolean;
 }
+
+/** A person, or the phone standing in for someone on the phone. */
+type Actor = Person | PhoneProp;
 
 interface Npc {
   spec: NpcSpec;
-  person: Person;
+  person: Actor;
   x: number;
   z: number;
   facing: number;
@@ -192,14 +197,14 @@ export class World {
     for (const spec of npcs) {
       const spot = place.spots[spec.id];
       if (!spot) throw new Error(`no spot for ${spec.id}`);
-      const person = new Person(spec.look);
+      const person = spec.phone ? new PhoneProp() : new Person(spec.look);
       person.root.position.set(spot.x, 0, spot.z);
       person.root.rotation.y = spot.facing ?? 0;
       const tag = document.createElement('div');
       tag.className = 'npc-tag';
       tag.dataset.npc = spec.id;
       const label = new CSS2DObject(tag);
-      label.position.y = 2.25 * (spec.look.scale ?? 1);
+      label.position.y = spec.phone ? 2.0 : 2.25 * (spec.look.scale ?? 1);
       label.center.set(0.5, 1);
       person.root.add(label);
       const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 2.4, 8), new THREE.MeshBasicMaterial({ visible: false }));
@@ -254,6 +259,7 @@ export class World {
     const npc = this.npcs.get(id);
     if (!npc) return;
     npc.tag.className = `npc-tag ${state}`;
+    if (npc.person instanceof PhoneProp) npc.person.ringing = state !== 'done';
     const icon = state === 'done' ? '✓' : '💬';
     npc.tag.innerHTML = '';
     const i = document.createElement('span');

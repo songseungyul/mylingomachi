@@ -5,6 +5,7 @@
 import type { Lang } from './lang';
 import { chicago } from './trips/chicago';
 import { fukuoka } from './trips/fukuoka';
+import { life1, life2, life3, life4 } from './trips/life';
 import type { Look } from './world/kit';
 import type { Place } from './world/place';
 
@@ -18,6 +19,8 @@ export interface NpcDef {
   required?: boolean;
   /** TTS voice pitch for variety (1 = normal). */
   pitch?: number;
+  /** On the phone: a ringing phone stands in their spot (name it like '친구 (전화)'). */
+  phone?: boolean;
 }
 
 export interface Chapter {
@@ -58,6 +61,6 @@ export interface Trip {
   ending: { kicker: string; title: string; stay: string };
 }
 
-export const trips: Trip[] = [fukuoka, chicago];
+export const trips: Trip[] = [fukuoka, chicago, life1, life2, life3, life4];
 
 export const tripById = (id: string) => trips.find((t) => t.id === id) ?? trips[0];

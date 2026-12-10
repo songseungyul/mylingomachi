@@ -12,6 +12,7 @@
 //   npm run e2e -- http://localhost:5173/                   (PC screen)
 //   npm run e2e:mobile                                       (phone screen, touch)
 //   npm run e2e -- http://localhost:5173/ --trip chicago     (the English trip)
+//   npm run e2e -- http://localhost:5173/ --trip life1       (일본 생활 섹션 1~4: life1..life4, every conversation)
 //
 // Screenshots go to e2e-out/. Exits non-zero on any page error.
 import puppeteer from 'puppeteer-core';
@@ -147,8 +148,10 @@ async function waitPlace(chapter) {
 
 async function leave(label) {
   await sleep(1500); // let the camera settle back after the conversation
+  // the place we are leaving, read once: a long walk may finish after a retry has started
+  const before = await page.evaluate(() => window.__machi.chapter());
   for (let attempt = 0; attempt < 4; attempt++) {
-    const before = await page.evaluate(() => window.__machi.chapter());
+    if (await page.evaluate((b) => window.__machi.chapter() !== b, before)) return;
     const p = await page.evaluate(() => window.__machi.exitScreen());
     const vw = page.viewport().width;
     const vh = page.viewport().height;
@@ -160,7 +163,7 @@ async function leave(label) {
       await page.evaluate(() => (document.getElementById('quests').open = false));
     }
     const moved = await page
-      .waitForFunction((b) => window.__machi.chapter() !== b || !document.querySelector('#ending.hidden'), { timeout: 15000, polling: 100 }, before)
+      .waitForFunction((b) => window.__machi.chapter() !== b || !document.querySelector('#ending.hidden'), { timeout: 25000, polling: 100 }, before)
       .then(() => true)
       .catch(() => false);
     if (moved) return;
@@ -200,8 +203,7 @@ try {
   await page.waitForSelector('#title:not(.hidden)', { timeout: 15000 });
   if (tripId !== 'fukuoka') {
     // pick the trip on the title screen, as a player would
-    const options = await page.$$('.trip-option');
-    await options[1].click();
+    await page.click(`.trip-option[data-trip="${tripId}"]`);
     await page.waitForFunction((t) => window.__machi?.trip() === t, { timeout: 5000 }, tripId);
   }
   await page.click('#mic-test');
@@ -230,12 +232,36 @@ try {
     await leave('skydeck');
     await stop(9, 8, 'departure', ['checkin', 'security']);
     await leave('departure');
-  } else await fukuoka();
+  } else if (tripId === 'fukuoka') await fukuoka();
+  else await everyone();
   await page.waitForSelector('#ending:not(.hidden)', { timeout: 10000 });
   console.log('ending:', await page.$eval('#ending-stats', (e) => e.textContent));
   await shot('11-ending');
 } finally {
   await browser.close();
+}
+
+/** Any trip: in every place, talk to everyone until nothing is left, then leave. */
+async function everyone() {
+  await page.evaluate(() => (window.__e2eMiss = 1));
+  const count = await page.evaluate(() => window.__machi.chapters());
+  let talks = 0;
+  for (let c = 0; c < count; c++) {
+    console.log(`${c + 1} place ${c}`);
+    await waitPlace(c);
+    await shot(`${c + 1}-place`);
+    for (let guard = 0; guard < 12; guard++) {
+      const [id] = await page.evaluate(() => window.__machi.pending());
+      if (!id) break;
+      await talkTo(id);
+      await finishDialogue(`${c + 1}-${id}-${guard}`);
+      talks++;
+    }
+    const left = await page.evaluate(() => window.__machi.pending());
+    if (left.length) throw new Error(`place ${c}: still to talk to ${left.join(', ')}`);
+    await leave(`place-${c}`);
+  }
+  console.log(`talked ${talks} times`);
 }
 
 async function fukuoka() {

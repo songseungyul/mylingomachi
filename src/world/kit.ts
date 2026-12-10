@@ -753,3 +753,86 @@ export function oval(rx: number, rz: number, color: number, p: Placement = {}, y
   m.receiveShadow = true;
   return m;
 }
+
+/**
+ * Someone on the phone: a smartphone standing on a little round table,
+ * shaking while it rings. Takes a person's place for phone conversations, so
+ * it has the same update/gesture calls as [Person].
+ */
+export class PhoneProp {
+  readonly root = new THREE.Group();
+  /** Rings (shakes, rings of light) until the conversation is done. */
+  ringing = true;
+  private readonly phone: THREE.Group;
+  private readonly waves: THREE.Mesh[] = [];
+  private t = Math.random() * 3;
+
+  constructor() {
+    this.root.add(cyl(0.38, 0.38, 0.06, 0xe5e7eb, { y: 0.9 }, 20), cyl(0.05, 0.05, 0.9, 0x6b7280, {}, 8), cyl(0.28, 0.32, 0.05, 0x6b7280, {}, 16));
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.56), new THREE.MeshBasicMaterial({ map: phoneScreen(), toneMapped: false }));
+    screen.position.z = 0.031;
+    this.phone = group({ y: 1.32 }, box(0.36, 0.66, 0.06, 0x111827, { y: -0.33, round: 0.04 }), screen);
+    this.phone.rotation.x = -0.15;
+    this.root.add(this.phone);
+    for (let i = 0; i < 2; i++) {
+      const w = new THREE.Mesh(new THREE.TorusGeometry(0.42 + i * 0.2, 0.025, 6, 28, Math.PI * 0.7), mat(0x22c55e, { emissive: 0x22c55e, emissiveIntensity: 0.8 }));
+      w.position.set(0, 1.32, 0);
+      w.rotation.z = Math.PI * 0.15;
+      this.waves.push(w);
+      this.root.add(w);
+    }
+  }
+
+  update(dt: number, _speed: number) {
+    this.t += dt;
+    const burst = this.ringing && this.t % 1.6 < 0.8;
+    this.phone.rotation.z = burst ? Math.sin(this.t * 45) * 0.07 : 0;
+    this.phone.position.y = 1.32 + Math.sin(this.t * 2) * 0.02;
+    this.waves.forEach((w, i) => {
+      w.visible = this.ringing;
+      w.scale.setScalar(1 + ((this.t * 0.8 + i * 0.5) % 1) * 0.25);
+    });
+  }
+
+  gesture(t: number) {
+    this.phone.position.y = 1.32 + Math.sin(t * 6) * 0.03;
+  }
+}
+
+let phoneTex: THREE.CanvasTexture | null = null;
+
+/** An incoming-call screen: green and red buttons under a caller icon. */
+function phoneScreen(): THREE.CanvasTexture {
+  if (phoneTex) return phoneTex;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 240;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 0, 0, 240);
+  grad.addColorStop(0, '#1e3a8a');
+  grad.addColorStop(1, '#0f172a');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 240);
+  g.fillStyle = '#cbd5e1';
+  g.beginPath();
+  g.arc(64, 70, 26, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#1e3a8a';
+  g.beginPath();
+  g.arc(64, 62, 10, 0, Math.PI * 2);
+  g.fill();
+  g.fillRect(48, 76, 32, 14);
+  g.fillStyle = '#e2e8f0';
+  g.fillRect(34, 112, 60, 8);
+  g.fillStyle = '#ef4444';
+  g.beginPath();
+  g.arc(36, 196, 16, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#22c55e';
+  g.beginPath();
+  g.arc(92, 196, 16, 0, Math.PI * 2);
+  g.fill();
+  phoneTex = new THREE.CanvasTexture(c);
+  phoneTex.colorSpace = THREE.SRGBColorSpace;
+  return phoneTex;
+}
