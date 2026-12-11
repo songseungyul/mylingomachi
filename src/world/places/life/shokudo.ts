@@ -4,7 +4,26 @@ import { Builder, type Place } from '../../place';
 import { menuTag } from '../sushi';
 import { counterAt, diningTable, room, roomLight } from './common';
 
-export function buildShokudo(): Place {
+/** The wall menu: Japanese by default; another trip can give its own (wide: one board of lines, for English). */
+export interface ShokudoMenu {
+  items: [name: string, price: string][];
+  wide?: boolean;
+}
+
+const JA_MENU: ShokudoMenu = {
+  items: [
+    ['からあげ定食', '850円'],
+    ['焼き魚定食', '900円'],
+    ['とんかつ定食', '950円'],
+    ['カレーライス', '700円'],
+    ['ラーメン', '750円'],
+    ['うどん', '600円'],
+    ['ビール', '500円'],
+    ['お茶', '無料'],
+  ],
+};
+
+export function buildShokudo(menu: ShokudoMenu = JA_MENU): Place {
   const b = new Builder();
   const bounds = room(b, { w: 20, d: 12, floor: '#a8a29e', floorLine: '#8f8a84', wall: 0xf3ead8, trim: 0x5b3a21, door: { x: -7.8, w: 3 }, tile: 0.5 });
 
@@ -14,19 +33,11 @@ export function buildShokudo(): Place {
   for (let i = 0; i < 5; i++) b.add(cyl(0.2, 0.17, 0.12, i % 2 ? 0x1e3a8a : 0xf8fafc, { x: -0.8 + i * 1.8, y: 1.1, z: -4.2 }, 12));
   b.add(noren(3, 0x1e3a8a, '厨房', { x: 6.4, y: 2.6, z: -5.6 }));
   b.add(box(3.2, 2.4, 0.06, glow(0xfde7c0, 0.35), { x: 6.4, z: -5.82, shadow: false }));
-  // menu strips across the back wall
-  const menu: [string, string][] = [
-    ['からあげ定食', '850'],
-    ['焼き魚定食', '900'],
-    ['とんかつ定食', '950'],
-    ['カレーライス', '700'],
-    ['ラーメン', '750'],
-    ['うどん', '600'],
-    ['ビール', '500'],
-    ['お茶', '0'],
-  ];
-  menu.forEach(([n, p], i) => b.add(menuTag(n, p === '0' ? '無料' : `${p}円`, { x: -6.6 + i * 0.62, y: 1.9, z: -5.82 }, '#fbfaf5', '#111111')));
-  b.add(sign(3.2, 0.7, [{ text: 'まんぷく食堂', size: 0.55, color: '#ffffff' }], '#b91c1c', { x: -4.4, y: 2.6, z: -5.82 }));
+  // menu strips across the back wall (or one wide board)
+  if (menu.wide)
+    b.add(sign(4.6, 1.5, menu.items.map(([n, p]) => ({ text: `${n}   ${p}`, size: 0.08, color: '#111111', weight: 700 })), '#fbfaf5', { x: -4.4, y: 0.7, z: -5.82 }));
+  else menu.items.forEach(([n, p], i) => b.add(menuTag(n, p, { x: -6.6 + i * 0.62, y: 1.9, z: -5.82 }, '#fbfaf5', '#111111')));
+  b.add(sign(3.2, 0.7, [{ text: 'まんぷく食堂', size: 0.55, color: '#ffffff' }], '#b91c1c', { x: -4.4, y: 2.95, z: -5.82 }));
   b.add(sign(1.6, 0.9, [{ text: '本日の', size: 0.2, color: '#111827' }, { text: '日替わり', size: 0.3, color: '#b91c1c' }, { text: '800円', size: 0.26, color: '#111827' }], '#fef9c3', { x: 0.6, y: 1.8, z: -5.82 }));
   // register by the door
   counterAt(b, -6.4, 3.6, 1.8, 0x5b3a21, 0x8a5a35);
@@ -59,6 +70,8 @@ export function buildShokudo(): Place {
       cashier: { x: -6.4, z: 2.75, facing: 0 },
       friend: { x: 0.6, z: 3.95, facing: Math.PI },
       cook: { x: 3, z: -5.0, facing: 0 },
+      friend2: { x: -3.7, z: 0.35, facing: Math.PI },
+      phone: { x: 8.4, z: 1.0, facing: 0 },
     },
     exit: { x: -7.8, z: 5.3, r: 0.9 },
     env: {

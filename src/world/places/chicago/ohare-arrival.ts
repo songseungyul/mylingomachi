@@ -1,7 +1,7 @@
 // O'Hare International Airport, international arrivals, afternoon:
 // passport control (CBP booths) → baggage carousel → customs → glass doors out to the taxi stand.
 import * as THREE from 'three';
-import { bench, box, car, cyl, glass, glow, ground, group, lampPost, mat, paint, pottedPlant, sign, suitcase, tree } from '../../kit';
+import { bench, box, car, cyl, glass, glow, ground, group, lampPost, mat, paint, pottedPlant, sign, signText, suitcase, tree } from '../../kit';
 import { Builder, type Place } from '../../place';
 
 const WALL = 0xe7e5e4;
@@ -73,7 +73,7 @@ function welcomeBanner(w: number, h: number): THREE.Mesh {
   g.textBaseline = 'middle';
   g.fillStyle = '#ffffff';
   g.font = `800 ${c.height * 0.3}px ${FONT}`;
-  g.fillText('Welcome to Chicago', c.width / 2, c.height * 0.26);
+  g.fillText(signText('Welcome to Chicago'), c.width / 2, c.height * 0.26);
   g.fillStyle = '#ef4444';
   for (let i = 0; i < 4; i++) star6(g, c.width / 2 + (i - 1.5) * 52, c.height * 0.52, 18);
   const tex = new THREE.CanvasTexture(c);

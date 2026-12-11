@@ -105,6 +105,32 @@ export interface SignLine {
   weight?: number;
 }
 
+// Sign words: one place can be reused in another trip with its signs in
+// another language. While [withSigns] builds a place, every sign text found
+// in the map is drawn as its value instead.
+let signWords: Record<string, string> | null = null;
+const CJK = /[぀-ヿ一-鿿]/;
+
+/** A sign's text in the language of the place being built. */
+export function signText(text: string): string {
+  if (!signWords) return text;
+  const v = signWords[text];
+  if (v !== undefined) return v;
+  if (CJK.test(text)) console.warn('sign not translated:', text);
+  return text;
+}
+
+/** Build a place with its signs swapped through [words]. */
+export function withSigns<T>(words: Record<string, string>, build: () => T): T {
+  const before = signWords;
+  signWords = words;
+  try {
+    return build();
+  } finally {
+    signWords = before;
+  }
+}
+
 /** A canvas texture with centred lines of text on a coloured board. */
 export function signTexture(lines: SignLine[], bg: string, aspect: number, border?: string): THREE.CanvasTexture {
   const h = 256;
@@ -124,7 +150,8 @@ export function signTexture(lines: SignLine[], bg: string, aspect: number, borde
   let y = (1 - total) / 2;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  for (const line of lines) {
+  for (const raw of lines) {
+    const line = { ...raw, text: signText(raw.text) };
     const px = line.size * h;
     g.font = `${line.weight ?? 800} ${px}px ${JA_FONT}`;
     g.fillStyle = line.color ?? '#ffffff';

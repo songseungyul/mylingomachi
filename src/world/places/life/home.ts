@@ -4,7 +4,8 @@ import { box, cyl, glow, group, mat, sign } from '../../kit';
 import { Builder, type Place } from '../../place';
 import { backWindow, bigPlant, chairAt, clock, room, roomLight, shelf, sofa, tableSet } from './common';
 
-export function buildHome(evening = false): Place {
+/** [western]: no tatami room, a rug, armchairs and a bookcase instead (a Seoul flat in the English trips). */
+export function buildHome(evening = false, western = false): Place {
   const b = new Builder();
   const bounds = room(b, { w: 20, d: 12, floor: '#c19a6b', floorLine: '#a98457', wall: 0xf7f3ea, trim: 0x8b6a4a, door: { x: 8.2, w: 2.6 }, tile: 0.45 });
 
@@ -17,22 +18,33 @@ export function buildHome(evening = false): Place {
   ] as const)
     b.add(box(0.22, 0.1, 0.4, c, { x: 7.8 + dx, z: 5.1, round: 0.04 }));
 
-  // tatami room on the left: mats, a low table (chabudai), cushions, a sliding paper door
   const tx = -6.4;
-  for (let i = 0; i < 4; i++) b.add(box(2.2, 0.06, 3.2, i % 2 ? 0xc9c08a : 0xd2c993, { x: tx - 2.2 + (i % 2) * 2.2, z: -3.4 + Math.floor(i / 2) * 3.2, shadow: false }));
-  for (let i = 0; i < 4; i++) b.add(box(0.05, 0.065, 3.2, 0x3f3f2a, { x: tx - 3.3 + i * 2.2, z: -1.8, shadow: false }));
-  b.block(box(1.8, 0.36, 1.1, 0x6b3f1d, { x: tx, z: -1.8, round: 0.05 }), tx, -1.8, 1.8, 1.1);
-  b.add(tableSet(tx, 0.36, -1.8, 0x3f6212));
-  for (const [dx, dz] of [
-    [-1.3, 0],
-    [1.3, 0],
-    [0, -1.0],
-  ] as const)
-    b.add(box(0.7, 0.1, 0.7, 0x9f1239, { x: tx + dx, z: -1.8 + dz, round: 0.04 }));
-  b.add(box(4.2, 2.6, 0.08, 0xf8f5ec, { x: tx, z: -5.8 }));
-  for (let i = 0; i <= 6; i++) b.add(box(0.05, 2.6, 0.1, 0x8b6a4a, { x: tx - 2.1 + i * 0.7, z: -5.76 }));
-  for (let r = 1; r < 4; r++) b.add(box(4.2, 0.04, 0.1, 0x8b6a4a, { x: tx, y: r * 0.65, z: -5.76 }));
-  b.add(sign(0.7, 1.6, [{ text: '和', size: 0.4, color: '#111827' }], '#f5f0e1', { x: -9.6 + 0.4, y: 1.2, z: -5.78 }));
+  if (western) {
+    // a reading corner: a rug, two armchairs round a low table, a bookcase and a lamp
+    b.add(box(5.0, 0.02, 3.6, 0x9f1239, { x: tx, z: -2.2, shadow: false }), box(4.6, 0.025, 3.2, 0xfecdd3, { x: tx, z: -2.2, shadow: false }));
+    b.block(box(1.2, 0.42, 0.8, 0x7c522b, { x: tx, z: -2.2, round: 0.04 }), tx, -2.2, 1.2, 0.8);
+    b.add(tableSet(tx, 0.42, -2.2, 0x1d4ed8));
+    b.block(sofa(tx - 1.7, -2.2, 0x0f766e, Math.PI / 2, 1.0), tx - 1.7, -2.2, 0.9, 1.0);
+    b.block(sofa(tx + 1.7, -2.2, 0x0f766e, -Math.PI / 2, 1.0), tx + 1.7, -2.2, 0.9, 1.0);
+    shelf(b, tx - 1.2, -5.6, 2.2, 2.2, 0x8b6a4a, [0x1d4ed8, 0xdc2626, 0xfacc15, 0x16a34a, 0x7c3aed]);
+    b.add(cyl(0.05, 0.05, 1.7, 0x111827, { x: tx + 1.6, z: -5.2 }, 6), group({ x: tx + 1.6, y: 1.75, z: -5.2 }, cyl(0.18, 0.3, 0.35, mat(0xfff7e0, { emissive: 0xfff1c1, emissiveIntensity: 0.7 }), {}, 12)));
+  } else {
+    // tatami room on the left: mats, a low table (chabudai), cushions, a sliding paper door
+    for (let i = 0; i < 4; i++) b.add(box(2.2, 0.06, 3.2, i % 2 ? 0xc9c08a : 0xd2c993, { x: tx - 2.2 + (i % 2) * 2.2, z: -3.4 + Math.floor(i / 2) * 3.2, shadow: false }));
+    for (let i = 0; i < 4; i++) b.add(box(0.05, 0.065, 3.2, 0x3f3f2a, { x: tx - 3.3 + i * 2.2, z: -1.8, shadow: false }));
+    b.block(box(1.8, 0.36, 1.1, 0x6b3f1d, { x: tx, z: -1.8, round: 0.05 }), tx, -1.8, 1.8, 1.1);
+    b.add(tableSet(tx, 0.36, -1.8, 0x3f6212));
+    for (const [dx, dz] of [
+      [-1.3, 0],
+      [1.3, 0],
+      [0, -1.0],
+    ] as const)
+      b.add(box(0.7, 0.1, 0.7, 0x9f1239, { x: tx + dx, z: -1.8 + dz, round: 0.04 }));
+    b.add(box(4.2, 2.6, 0.08, 0xf8f5ec, { x: tx, z: -5.8 }));
+    for (let i = 0; i <= 6; i++) b.add(box(0.05, 2.6, 0.1, 0x8b6a4a, { x: tx - 2.1 + i * 0.7, z: -5.76 }));
+    for (let r = 1; r < 4; r++) b.add(box(4.2, 0.04, 0.1, 0x8b6a4a, { x: tx, y: r * 0.65, z: -5.76 }));
+    b.add(sign(0.7, 1.6, [{ text: '和', size: 0.4, color: '#111827' }], '#f5f0e1', { x: -9.6 + 0.4, y: 1.2, z: -5.78 }));
+  }
 
   // living room in the middle: sofa, low table, TV on a stand
   b.block(box(2.6, 0.5, 0.5, 0x3f3f46, { x: 0.8, z: -5.4 }), 0.8, -5.4, 2.6, 0.5);

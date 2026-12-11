@@ -5,6 +5,7 @@
 import type { Lang } from './lang';
 import { chicago } from './trips/chicago';
 import { fukuoka } from './trips/fukuoka';
+import { english1, english2, english3, english4 } from './trips/english';
 import { life1, life2, life3, life4 } from './trips/life';
 import type { Look } from './world/kit';
 import type { Place } from './world/place';
@@ -27,7 +28,7 @@ export interface Chapter {
   /** The place's name in the trip's language. */
   local: string;
   ko: string;
-  /** How the local name sounds, in 한글. */
+  /** How the local name sounds, in 한글 ('' when the name is already Korean: a place in Seoul). */
   pron: string;
   day: string;
   build: () => Place;
@@ -61,6 +62,6 @@ export interface Trip {
   ending: { kicker: string; title: string; stay: string };
 }
 
-export const trips: Trip[] = [fukuoka, chicago, life1, life2, life3, life4];
+export const trips: Trip[] = [fukuoka, chicago, life1, life2, life3, life4, english1, english2, english3, english4];
 
 export const tripById = (id: string) => trips.find((t) => t.id === id) ?? trips[0];

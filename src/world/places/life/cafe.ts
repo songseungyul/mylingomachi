@@ -59,6 +59,7 @@ export function buildCafe(): Place {
       friend: { x: -2.0, z: 1.45, facing: 0 },
       friend2: { x: 3.55, z: 1.4, facing: -1.2 },
       sofa: { x: 6.4, z: 1.7, facing: 0 },
+      phone: { x: -4.6, z: 2.6, facing: 0.3 },
     },
     exit: { x: -7.6, z: 5.3, r: 0.9 },
     env: {

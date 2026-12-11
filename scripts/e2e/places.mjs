@@ -4,6 +4,7 @@
 //   npm run shots -- http://localhost:5173/                              (Fukuoka, all 10 places)
 //   npm run shots -- http://localhost:5173/ --trip chicago               (Chicago, all 9 places)
 //   npm run shots -- http://localhost:5173/ --trip life3                 (일본 생활 섹션 3; life1..life4)
+//   npm run shots -- http://localhost:5173/ --trip eng2                  (영어 섹션 2; eng1..eng4)
 //   npm run shots -- http://localhost:5173/ --trip chicago --only 2,3 --pc   (some places, PC size only)
 //
 // Writes e2e-out/place-N.png and e2e-out/mobile-place-N.png (Chicago:
@@ -18,9 +19,6 @@ const flag = (name) => {
 };
 const url = args[0] && !args[0].startsWith('--') ? args[0] : 'http://localhost:5173/';
 const trip = flag('--trip') ?? 'fukuoka';
-const counts = { fukuoka: 10, chicago: 9, life1: 4, life2: 5, life3: 8, life4: 9 };
-const count = counts[trip] ?? 10;
-const only = flag('--only')?.split(',').map(Number) ?? [...Array(count).keys()];
 const sizes = args.includes('--pc') ? [false] : args.includes('--mobile') ? [true] : [false, true];
 const prefix = trip === 'fukuoka' ? '' : `${trip}-`;
 const out = 'e2e-out';
@@ -33,11 +31,18 @@ const browser = await puppeteer.launch({
 });
 const errors = [];
 try {
+  // how many places the trip has: ask the game
+  const probe = await browser.newPage();
+  await probe.goto(`${url}?trip=${trip}&chapter=0`, { waitUntil: 'networkidle0' });
+  await probe.waitForFunction((t) => window.__machi?.trip() === t, { timeout: 20000 }, trip);
+  const count = await probe.evaluate(() => window.__machi.chapters());
+  await probe.close();
+  const only = flag('--only')?.split(',').map(Number) ?? [...Array(count).keys()];
   for (const mobile of sizes) {
     for (const chapter of only) {
       const page = await browser.newPage();
       page.on('pageerror', (e) => errors.push(String(e)));
-      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      page.on('console', (m) => (m.type() === 'error' || m.text().startsWith('sign not translated')) && errors.push(m.text()));
       await page.evaluateOnNewDocument(() => (window.__machiFast = true));
       if (mobile) {
         await page.emulate({

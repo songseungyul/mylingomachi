@@ -227,7 +227,7 @@ async function start() {
     const next = trip.chapters[i];
     $('travel-day').textContent = next.day;
     placeName($('travel-local'), next.local, trip.lang);
-    $('travel-ko').textContent = `${next.ko} · ${next.pron}`;
+    $('travel-ko').textContent = [next.ko, next.pron].filter(Boolean).join(' · ');
     $('travel-text').textContent = via ? `${via}… ${next.arrive}` : next.arrive;
     route($('travel-route'), i);
     const card = $('travel');
@@ -240,7 +240,7 @@ async function start() {
     world.load(chapter.build(), chapter.npcs, chapter.party ?? trip.party, trip.me);
     $('place-day').textContent = chapter.day;
     placeName($('place-local'), chapter.local, trip.lang);
-    $('place-ko').textContent = `${chapter.ko} · ${chapter.pron}`;
+    $('place-ko').textContent = [chapter.ko, chapter.pron].filter(Boolean).join(' · ');
     near = null;
     atExit = false;
     refresh();

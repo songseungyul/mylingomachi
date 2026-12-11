@@ -58,6 +58,7 @@ export function buildHotel(): Place {
       front2: { x: -3.4, z: -4.45, facing: 0 },
       bell: { x: 3.2, z: -3.6, facing: 0.3 },
       guest: { x: 7.0, z: 2.2, facing: 0 },
+      phone: { x: -6.6, z: 1.2, facing: 0.4 },
     },
     exit: { x: 0, z: 5.5, r: 0.9 },
     env: {

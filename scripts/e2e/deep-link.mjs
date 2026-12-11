@@ -1,5 +1,5 @@
 // Browser check of the links the Mylingo app opens:
-//   ?trip=lifeN&dialogue=ja-uNN-dK → that place, with the conversation marked in the
+//   ?trip=lifeN&dialogue=ja-uNN-dK (English: ?trip=engN&dialogue=en-uNN-d1) → that place, with the conversation marked in the
 //   open to-do list; tapping it walks to the person and opens that conversation
 //   (even when they have others first).
 //
@@ -21,6 +21,10 @@ const cases = [
   ['life3', 'ja-u34-d1', 0, 'phone'], // a phone call
   ['life4', 'ja-u60-d1', 7, 'staff'],
   ['life4', 'ja-u65-d2', 8, 'coworker'], // their second conversation
+  ['eng1', 'en-u05-d1', 3, 'friend'], // English: ?trip=engN
+  ['eng1', 'en-u11-d1', 1, 'front'], // their second conversation
+  ['eng3', 'en-u26-d1', 0, 'phone'], // a phone call
+  ['eng4', 'en-u47-d1', 4, 'seatmate'], // on the plane
 ];
 
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';

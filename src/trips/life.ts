@@ -162,7 +162,7 @@ const section2: Chapter[] = [
     build: buildHome,
     arrive: '친구 집에 놀러 왔어요. 새 집 이야기, 가족 이야기를 하고, 걸려 온 전화도 받아요.',
     npcs: [
-      { id: 'friend', name: '친구', look: FRIEND, dialogues: ['ja-u12-d1', 'ja-u11-d1'], required: true, pitch: 1.1 },
+      { id: 'friend', name: '집에 초대한 친구', look: FRIEND, dialogues: ['ja-u12-d1', 'ja-u11-d1'], required: true, pitch: 1.1 },
       { id: 'guest', name: '친구의 친구', look: FRIEND2, dialogues: ['ja-u14-d1'], required: true, pitch: 1.3 },
       { id: 'phone', name: '📱 전화 온 친구', look: PHONE, phone: true, dialogues: ['ja-u19-d1'], required: true, pitch: 1.2 },
     ],
@@ -452,7 +452,7 @@ const section4: Chapter[] = [
     build: buildHomeEvening,
     arrive: '동료 집에 초대받았어요. 선물을 건네고, 저녁 먹기 전 집안 순서를 듣고, 등산 제안은 정중히 거절해요.',
     npcs: [
-      { id: 'coworker', name: '동료', look: COWORKER2, dialogues: ['ja-u65-d1', 'ja-u65-d2'], required: true, pitch: 1.25 },
+      { id: 'coworker', name: '집에 초대한 동료', look: COWORKER2, dialogues: ['ja-u65-d1', 'ja-u65-d2'], required: true, pitch: 1.25 },
       { id: 'host', name: '동료의 어머니', look: { shirt: 0xfef3c7, pants: 0x57534e, apron: 0xf472b6, hairStyle: 'bun', hair: 0x9ca3af }, dialogues: ['ja-u50-d1'], required: true, pitch: 1.35 },
     ],
     toLeave: 'required',

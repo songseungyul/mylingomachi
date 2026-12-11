@@ -5,6 +5,7 @@
 - 🗾 **후쿠오카 가족여행** (일본어)
 - 🏙️ **시카고 HIMSS 출장** (영어)
 - 🏪🏠🚉🏢 **일본 생활 섹션 1~4** (일본어): Mylingo 일본어 과정의 회화 75개 전부
+- 🧳🗽🗣️💬 **영어 섹션 1~4** (영어): Mylingo 영어 과정의 회화 47개 전부
 
 [Mylingo](https://github.com/songseungyul/mylingo) 앱의 레슨 콘텐츠(일본어 회화·영어 문장)를 씁니다. 서버 없이 동작하고 비용은 0원입니다.
 
@@ -56,13 +57,27 @@ Mylingo 일본어 과정의 섹션마다 여행 하나. 지어낸 일본 동네(
 - 전화 회화(유닛 19·34·42·46·54·62)는 사람 대신 **울리는 휴대폰**이 서 있고, 다가가서 받으면 대화가 시작됩니다
 - 공항은 후쿠오카 공항 장소를 다시 씁니다
 
+## 영어 섹션 1~4 (영어, Mylingo 회화 전부)
+
+Mylingo 영어 과정의 섹션마다 여행 하나. Mylingo 회화 속 "나"(서울에 살며 일하는 김민수)로, 서울에서는 외국인 동료·룸메이트·친구와, 해외에서는 지어낸 미국 도시(Maple Bay)에서 영어로 말합니다. 서울 장소는 한글 간판, 해외 장소는 영어 간판입니다. 일본 생활처럼 모든 사람과 이야기해야 다음 장소로 갑니다.
+
+| 섹션 | 유닛 | 회화 | 장소 |
+|---|---|---|---|
+| 🧳 1 문장의 뼈대 | 1~11 | 11 | (해외) 공항 → 호텔 → 시장 거리 → 카페 |
+| 🗽 2 시간과 태도 | 12~23 | 12 | (서울) 회사 → 카페 → 식당 → (해외) 공항 분실물 센터 → 구시가지 광장 → 다이너 → 시장 거리 |
+| 🗣️ 3 문장 잇기 | 24~38 | 15 | (서울) 회사 → 집(룸메이트) → 언어 교환 모임 → 골목 시장 → 친구 생일 파티 → (해외) 시장 거리 → 공항 출국장 |
+| 💬 4 대화 이어 가기 | 39~47 | 9 | (서울) 집(아침) → 회사 → 골목 시장 → 카페 → 출장 가는 비행기 안 |
+
+- 장소는 일본 생활·시카고 장소를 간판 글자만 바꿔 다시 씁니다(`kit.ts`의 `withSigns`). 비행기 안은 새로 만든 장소입니다
+- 전화 회화(유닛 10·16·26·39)는 울리는 전화기로
+
 ## 공통
 
 - 조작: 방향키·WASD, 또는 바닥·사람을 누르면 길을 찾아 걸어감. 사람 가까이에서 Space·E·"말 걸기"
 - 📋 할 일 목록의 항목을 누르면 그 사람에게 걸어감
 - 회화: 상대 말은 음성 + 한글 발음 + 일본어 + 뜻. 내 차례에는 **🎤를 누르고 말하면** 음성 인식으로 확인(Mylingo 앱과 같은 채점 규칙). 세 번 틀리거나 마이크를 못 쓰면 4지선다로 고르기
 - 설정: 한글 발음 바로 보이기(끄면 도전 모드), 일본어 글자, 마이크 저절로 켜기, 장소 바로 가기
-- 가족(시카고는 동료, 일본 생활은 혼자)이 뒤를 따라 걸어요. 진행 상황은 여행마다 이 브라우저에만 저장(localStorage)
+- 가족(시카고는 동료, 일본 생활·영어 섹션은 혼자)이 뒤를 따라 걸어요. 진행 상황은 여행마다 이 브라우저에만 저장(localStorage)
 
 ## 시작하기
 
@@ -101,7 +116,7 @@ scripts/sync-content.mjs   Mylingo + 여행 회화 → public/content/{ja,en}.js
 | 파일 | 역할 |
 |---|---|
 | `src/trip.ts` | 여행 형식(장소·사람·떠나는 조건)과 여행 목록 |
-| `src/trips/fukuoka.ts`, `src/trips/chicago.ts`, `src/trips/life.ts` | 여행들: 장소별 사람(이름·생김새·회화 id·필수 여부·전화), 따라오는 사람, 나의 생김새, 시작·완료 화면 문구. `life.ts`는 일본 생활 섹션 1~4 |
+| `src/trips/fukuoka.ts`, `src/trips/chicago.ts`, `src/trips/life.ts`, `src/trips/english.ts` | 여행들: 장소별 사람(이름·생김새·회화 id·필수 여부·전화), 따라오는 사람, 나의 생김새, 시작·완료 화면 문구. `life.ts`는 일본 생활 섹션 1~4, `english.ts`는 영어 섹션 1~4(장소마다 바꿀 간판 글자 포함) |
 | `src/lang.ts` | 지금 여행의 언어(일본어·영어): 음성 인식·TTS·채점이 따름 |
 | `src/world/world.ts` | Three.js 세계: 렌더링, 이동(키·탭), 길찾기, 가족 따라오기, 지나가는 사람, 이름표, 카메라 |
 | `src/world/nav.ts` | 탭한 곳까지 장애물을 돌아가는 길찾기(격자 A*) |
@@ -109,6 +124,7 @@ scripts/sync-content.mjs   Mylingo + 여행 회화 → public/content/{ja,en}.js
 | `src/world/places/*.ts` | 후쿠오카 10곳: `airport`, `rental`, `sushi`, `minpaku`, `yufuin`, `golf`, `tower`, `seaside`, `tenjin`, `izakaya` |
 | `src/world/places/chicago/*.ts` | 시카고 9곳: `ohare-arrival`, `hyatt`, `millennium`, `river`, `registration`, `expo`, `session`, `skydeck`, `ohare-departure` |
 | `src/world/places/life/*.ts` | 일본 생활 13곳: `street`(상점가), `cafe`, `shokudo`(정식집), `apartment`(낮·저녁), `home`(낮·저녁), `office`(비), `station`, `hotel`, `museum`, `clinic`, `park`, `lobby`(거래처·면접), `cityhall`(시청·우체국). `common.ts`는 방 껍데기·책상·의자 같은 공통 소품 |
+| `src/world/places/english/airplane.ts` | 영어 섹션 4의 비행기 안(통로와 3-3 좌석) |
 | `src/dialogue.ts` | 회화 창: 상대 대사 → 내 차례(마이크로 말하기 / 고르기) → 결과 |
 | `src/listen.ts`, `src/match.ts` | 음성 인식과 채점(일본어: Mylingo `speech_match.dart` + 숫자·Wi-Fi 표기, 영어: `english_speech_match.dart`와 같은 규칙) |
 | `src/speech.ts` | 일본어·영어 TTS (사람마다 목소리 높이 다르게) |
@@ -121,9 +137,10 @@ npm run dev
 npm run e2e -- http://localhost:5173/                  # 후쿠오카: 공항부터 이자카야, 여행 완료까지 대화하며 전체 진행 (PC 화면)
 npm run e2e -- http://localhost:5173/ --trip chicago    # 시카고: 오헤어부터 출국까지
 npm run e2e -- http://localhost:5173/ --trip life1      # 일본 생활 섹션 1 (life1~life4): 모든 사람과 모든 회화
+npm run e2e -- http://localhost:5173/ --trip eng1       # 영어 섹션 1 (eng1~eng4): 모든 사람과 모든 회화
 npm run e2e:mobile                                      # 같은 확인을 폰 화면·터치로 (--trip chicago, --trip life3 도 됨)
-npm run e2e:link -- http://localhost:5173/              # Mylingo 앱이 여는 링크(?trip=lifeN&dialogue=…)로 그 회화가 열리는지
-npm run shots -- http://localhost:5173/                 # 장소 스크린샷 (e2e-out/), --trip chicago --only 2,3 --pc
+npm run e2e:link -- http://localhost:5173/              # Mylingo 앱이 여는 링크(?trip=lifeN·engN&dialogue=…)로 그 회화가 열리는지
+npm run shots -- http://localhost:5173/                 # 장소 스크린샷 (e2e-out/), --trip chicago --only 2,3 --pc (번역 안 된 간판이 있으면 실패)
 ```
 
 ## 기술
