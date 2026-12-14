@@ -7,7 +7,7 @@
 import { type Course, type Dialogue, type Item, type Unit, distractors } from './content';
 import { lang, langName } from './lang';
 import { canListen, listenOnce, stopListening, whyNoMic } from './listen';
-import { spokenCorrectly } from './match';
+import { spokenReply } from './match';
 import { progress } from './progress';
 import { pause, speak, stopSpeaking } from './speech';
 
@@ -22,12 +22,18 @@ export type SpeakerMotion = 'speak' | 'listen' | 'bow';
 
 export interface Speaker {
   onLine?: (index: number) => void;
-  motion?: (state: SpeakerMotion) => void;
+  onEffect?: (effect: string) => void;
+  practice?: boolean;
+  motion?: (state: SpeakerMotion, track?:import('./articulation').Articulation) => void;
   name: string;
   pitch?: number;
+  actor?:string;
 }
 
-type TurnResult = { how: 'spoken'; heard: string } | { how: 'chosen'; correct: boolean } | { how: 'missed' };
+type TurnResult =
+  | { how: 'spoken'; heard: string; reply: Item }
+  | { how: 'chosen'; correct: boolean; reply: Item }
+  | { how: 'missed'; reply: Item };
 
 const MAX_TRIES = 3;
 
@@ -36,6 +42,9 @@ export class DialogueWindow {
   private readonly log = $('dlg-log');
   private readonly panel = $('dlg-panel');
   private closed = true;
+  private meal = '';
+  private lastLine?: Item;
+
   private resolve: ((r: DialogueResult) => void) | null = null;
   private speaker: Speaker = { name: '' };
   /** Space / Enter do whatever the panel offers right now. */
@@ -46,6 +55,15 @@ export class DialogueWindow {
   private micBroken = !canListen();
 
   constructor(private course: Course) {
+    $('dlg-history').addEventListener('click', () => {
+      const expanded = this.root.classList.toggle('history');
+      $('dlg-history').setAttribute('aria-expanded', String(expanded));
+      this.log.scrollTop = this.log.scrollHeight;
+    });
+    $('dlg-ko').addEventListener('click', () => {
+      const hide = this.root.classList.toggle('no-translation');
+      $('dlg-ko').setAttribute('aria-pressed', String(!hide));
+    });
     $('dlg-close').addEventListener('click', () => this.close(false, 0));
     document.addEventListener('keydown', (e) => {
       if (this.closed) return;
@@ -55,6 +73,10 @@ export class DialogueWindow {
         this.keyAction();
       }
     });
+  }
+
+  enterPlace() {
+    this.meal = '';
   }
 
   /** Another trip (language) was picked. */
@@ -79,6 +101,9 @@ export class DialogueWindow {
     const { unit, dialogue } = found;
     this.closed = false;
     this.speaker = speaker;
+    this.lastLine = undefined;
+    this.root.classList.remove('history');
+    $('dlg-history').setAttribute('aria-expanded', 'false');
     $('dlg-title').textContent = `${speaker.name} · ${dialogue.title}`;
     $('dlg-situation').textContent = dialogue.situation;
     this.log.replaceChildren();
@@ -106,64 +131,127 @@ export class DialogueWindow {
     this.resolve = null;
   }
 
-  private async speakOther(text: string) {
+  private async speakOther(text: string, slow = false) {
     const speaker = this.speaker;
     await speak(text, {
-      pitch: speaker.pitch,
-      onStart: () => {
-        if (!this.closed && this.speaker === speaker) speaker.motion?.('speak');
+      pitch: speaker.pitch, actor:speaker.actor, slow,
+      onStart: track => {
+        if (!this.closed && this.speaker === speaker) speaker.motion?.('speak',track);
       },
     });
   }
 
   private async run(dialogue: Dialogue, unitItems: Item[]) {
-    let turns = 0;
-    let right = 0;
-    let spoken = 0;
+    let turns = 0, right = 0, spoken = 0;
     const session = this.speaker;
-    for (let i = 0; i < dialogue.lines.length && !this.closed && this.speaker === session; i++) {
+    const live = () => !this.closed && session === this.speaker;
+    const routes = session.practice ? undefined : this.course.branches.routes[dialogue.id];
+    const effects = new Set<string>();
+    let lastResponse: Item | undefined;
+    let tookBranch = false;
+    if (!session.practice) await pause(1050);
+
+    const other = async (item: Item) => {
+      lastResponse = item;
+      this.addBubble(item, false);
+      this.panel.replaceChildren(el('div', 'dlg-wait', '🔈 ' + session.name + '의 말을 들어 보세요…'));
+      this.keyAction = null;
+      await this.speakOther(item.tts);
+      if (!live()) return;
+      session.motion?.('listen');
+      await pause(300);
+    };
+
+    // Spoken replies and the no-mic path resolve to the same authored turn.
+    const ask = async (item: Item, alternative?: Item, avoid: string[] = []) => {
+      session.motion?.('listen');
+      const options = () => alternative ? [item, alternative]
+        : shuffle([item, ...distractors(this.course, item, 3, unitItems, avoid)]);
+      const result = await this.myTurn(item, options, alternative);
+      if (!live()) return false;
+      turns++;
+      if (result.how === 'spoken') spoken++;
+      if (result.how === 'spoken' || (result.how === 'chosen' && result.correct)) right++;
+      lastResponse = undefined;
+      const reply = result.reply;
+      this.keyAction = null;
+      this.panel.replaceChildren();
+      this.addBubble(reply, true, result.how === 'spoken' ? result.heard : undefined);
+      if (result.how !== 'spoken') await speak(reply.tts);
+      await pause(250);
+      return reply === alternative;
+    };
+
+    // Branches either rejoin at a later line or end the encounter. The
+    // original lesson remains immutable, including when a scene is replayed.
+    let cursor = 0;
+    while (live() && cursor < dialogue.lines.length) {
+      const i = cursor++;
       session.onLine?.(i);
       const line = dialogue.lines[i];
-      const item = this.course.lineItem(dialogue, i);
+      const bill = dialogue.id === 'trip-d16' && i === 1 && !session.practice
+        ? this.course.branches.bills?.[this.meal] : undefined;
+      const key = dialogue.id + '#' + i;
+      const item = bill ? this.course.phrase(bill, key) : this.course.lineItem(dialogue, i);
       if (line.speaker === 'other') {
-        this.addBubble(item, false);
-        this.panel.replaceChildren(el('div', 'dlg-wait', `🔈 ${this.speaker.name}의 말을 들어 보세요…`));
-        await this.speakOther(item.tts);
-        if (this.closed || session !== this.speaker) return;
-        session.motion?.('listen');
-        await pause(300);
+        await other(item);
         continue;
       }
-      session.motion?.('listen');
-      const result = await this.myTurn(item, () => shuffle([item, ...distractors(this.course, item, 3, unitItems, line.avoid ?? [])]));
-      if (this.closed) return;
-      turns++;
-      if (result.how === 'spoken') {
-        right++;
-        spoken++;
-      } else if (result.how === 'chosen' && result.correct) right++;
-      this.addBubble(item, true, result.how === 'spoken' ? result.heard : undefined);
-      // what I said, in a native voice, unless I just said it myself
-      if (result.how !== 'spoken') await speak(item.tts);
-      await pause(250);
+      const branch = routes?.[i];
+      const alternative = branch && this.course.phrase(branch.answer, key + '-alt');
+      const switched = await ask(item, alternative, line.avoid);
+      if (!live()) return;
+      if (!switched || !branch) continue;
+      tookBranch = true;
+      if (branch.effect) {
+        effects.add(branch.effect);
+        session.onEffect?.(branch.effect);
+      }
+      session.onLine?.(i+1);
+      await other(this.course.phrase(branch.response, key + '-response'));
+      if (!live()) return;
+      if (branch.follow) {
+        const [a,b] = branch.follow;
+        const second = await ask(this.course.phrase(a.answer,key+'-a'), this.course.phrase(b.answer,key+'-b'));
+        if (!live()) return;
+        const outcome = second ? b : a;
+        if (outcome.effect) session.onEffect?.(outcome.effect);
+        await other(this.course.phrase(outcome.response, key + '-outcome'));
+      }
+      cursor = branch.resume ?? dialogue.lines.length;
     }
-    if (this.closed || session !== this.speaker) return;
+    if (!live()) return;
+    // A final order needs an acknowledgement before displaying the score.
+    // Branches that already have a reply must not receive a second ending.
+    if (!lastResponse && !session.practice) {
+      const ending = dialogue.id === 'trip-d10' && effects.has('tuna') ? 'trip-d10.tuna' : dialogue.id;
+      const closing = this.course.branches.closings?.[ending];
+      if (closing) {
+        await other(this.course.phrase(closing, ending+'-closing'));
+        if (!live()) return;
+      }
+    }
+    session.onLine?.(dialogue.lines.length);
     session.motion?.('bow');
     const accuracy = turns === 0 ? 100 : Math.round((100 * right) / turns);
-    this.showSummary(accuracy, spoken, turns);
+    this.showSummary(accuracy, spoken, turns, tookBranch || dialogue.lines.at(-1)?.speaker === 'me' ? lastResponse : undefined, () => {
+      if (dialogue.id === 'trip-d15' && !session.practice) {
+        this.meal = effects.has('bowls') ? (effects.has('coffee') ? 'both' : 'bowls')
+          : effects.has('coffee') ? 'coffee' : '';
+      }
+    });
   }
-
   // ───────── my turn ─────────
 
-  private myTurn(answer: Item, options: () => Item[]): Promise<TurnResult> {
+  private myTurn(answer: Item, options: () => Item[], alternative?: Item): Promise<TurnResult> {
     return new Promise((resolve) => {
-      if (this.micBroken) this.choose(answer, options(), resolve);
-      else this.speakPanel(answer, options, resolve);
+      if (this.micBroken) this.choose(answer, options(), resolve, alternative);
+      else this.speakPanel(answer, options, resolve, alternative);
     });
   }
 
   /** Say it out loud: the meaning (and 한글 발음) is shown, the mic checks it. */
-  private speakPanel(answer: Item, options: () => Item[], resolve: (r: TurnResult) => void) {
+  private speakPanel(answer: Item, options: () => Item[], resolve: (r: TurnResult) => void, alternative?: Item) {
     let tries = 0;
     let listening = false;
     const settings = progress.settings;
@@ -172,7 +260,7 @@ export class DialogueWindow {
     const chooseLink = el('button', 'link-button', '보기에서 고르기') as HTMLButtonElement;
     chooseLink.addEventListener('click', () => {
       stopListening();
-      this.choose(answer, options(), resolve);
+      this.choose(answer, options(), resolve, alternative);
     });
     head.append(el('div', 'turn-chip', '🎤 내 차례'), chooseLink);
 
@@ -204,6 +292,15 @@ export class DialogueWindow {
       });
       tools.append(reveal);
     }
+    if (alternative) {
+      const swap = el('button', 'chip-button other-reply', '또는 “' + alternative.ko + '”');
+      swap.addEventListener('click', () => {
+        stopListening();
+        stopSpeaking();
+        this.speakPanel(alternative, () => [alternative, answer], resolve, answer);
+      });
+      tools.append(swap);
+    }
     card.append(tools);
 
     const mic = el('button', 'mic-button', '🎤') as HTMLButtonElement;
@@ -214,11 +311,11 @@ export class DialogueWindow {
 
     const finishMissed = () => {
       this.keyAction = null;
-      this.showFeedback(false, answer, () => resolve({ how: 'missed' }), '이렇게 말하면 돼요');
+      this.showFeedback(false, answer, () => resolve({ how: 'missed', reply: answer }), '이렇게 말하면 돼요');
     };
 
     const go = async (auto: boolean) => {
-      if (listening || this.closed) return;
+      if (listening || this.closed || !card.isConnected || mic.disabled) return;
       listening = true;
       stopSpeaking();
       this.speaker.motion?.('listen');
@@ -252,13 +349,28 @@ export class DialogueWindow {
         return;
       }
       this.micWorked = true;
-      if (spokenCorrectly(answer, heard.texts)) {
+      const reply = spokenReply(answer, alternative, heard.texts);
+      if (reply) {
         status.className = 'mic-status good';
         status.textContent = `잘했어요! 🎉 “${heard.texts[0]}”`;
         this.keyAction = null;
         mic.disabled = true;
-        await pause(900);
-        resolve({ how: 'spoken', heard: heard.texts[0] });
+        await pause(600);
+        if (!card.isConnected || this.closed) return;
+        resolve({ how: 'spoken', heard: heard.texts[0], reply });
+        return;
+      }
+      // A request to repeat is part of the conversation, not a failed answer.
+      const repeat = /もう一度|もういちど|ゆっくり|say that again|repeat that|more slowly/i;
+      if (this.lastLine && repeat.test(heard.texts[0] ?? '')) {
+        status.textContent = '천천히 다시 듣는 중…';
+        mic.disabled = true;
+        await this.speakOther(this.lastLine.tts, true);
+        if (this.closed || !card.isConnected) return;
+        this.speaker.motion?.('listen');
+        mic.disabled = false;
+        status.textContent = '이어서 말해 보세요';
+        if (settings.autoMic) setTimeout(() => void go(true), 350);
         return;
       }
       tries++;
@@ -279,16 +391,22 @@ export class DialogueWindow {
     });
 
     this.panel.replaceChildren(head, card, micRow, skip);
+    this.panel.scrollTop = 0;
     if (!canListen()) status.textContent = whyNoMic() ?? status.textContent;
     if (settings.autoMic && this.micWorked) setTimeout(() => void go(true), 350);
   }
 
   /** Pick what to say from four options (Mylingo's dialogue question). */
-  private choose(answer: Item, options: Item[], resolve: (r: TurnResult) => void) {
+  private choose(answer: Item, options: Item[], resolve: (r: TurnResult) => void, alternative?: Item) {
     let selected: Item | null = null;
     const head = el('div', 'dlg-row');
     const hint = el('button', 'link-button', '힌트 (뜻 보기)') as HTMLButtonElement;
     const hintText = el('div', 'dlg-hint hidden', `“${answer.ko}”`);
+    if (alternative) {
+      hintText.textContent = answer.ko + ' / ' + alternative.ko;
+      hintText.classList.remove('hidden');
+      hint.textContent = '두 답변 모두 가능 · 뜻 보기/숨기기';
+    }
     hint.addEventListener('click', () => hintText.classList.toggle('hidden'));
     head.append(el('div', 'turn-chip', '👆 내 차례 · 뭐라고 할까요?'), hint);
     const list = el('div', 'options');
@@ -308,8 +426,9 @@ export class DialogueWindow {
     }
     const submit = () => {
       if (!selected) return;
-      const correct = selected.id === answer.id;
-      this.showFeedback(correct, answer, () => resolve({ how: 'chosen', correct }));
+      const correct = selected.id === answer.id || selected.id === alternative?.id;
+      const reply = correct ? selected : answer;
+      this.showFeedback(correct, reply, () => resolve({ how: 'chosen', correct, reply }));
     };
     check.addEventListener('click', submit);
     this.keyAction = submit;
@@ -335,7 +454,7 @@ export class DialogueWindow {
     if (!correct) void speak(answer.tts);
   }
 
-  private showSummary(accuracy: number, spoken: number, turns: number) {
+  private showSummary(accuracy: number, spoken: number, turns: number, last: Item | undefined, commit: () => void) {
     const box = el('div', 'summary');
     box.append(
       el('div', 'summary-title', '대화를 끝냈어요! 🎉'),
@@ -343,7 +462,18 @@ export class DialogueWindow {
       el('div', 'summary-sub', `내 차례 ${turns}번 중 ${spoken}번을 직접 말했어요`),
     );
     const back = el('button', 'primary', '계속 여행하기') as HTMLButtonElement;
-    const go = () => this.close(true, accuracy);
+    if (last) {
+      const result = el('button', 'scene-result');
+      result.append(pronBlock(last), el('div','bubble-ko',last.ko));
+      result.title = '마지막 대사 다시 듣기';
+      result.addEventListener('click', async () => {
+        const session = this.speaker;
+        await this.speakOther(last.tts);
+        if (!this.closed && session === this.speaker) session.motion?.('listen');
+      });
+      box.prepend(result);
+    }
+    const go = () => { commit(); this.close(true, accuracy); };
     back.addEventListener('click', go);
     this.keyAction = go;
     box.append(back);
@@ -351,6 +481,7 @@ export class DialogueWindow {
   }
 
   private addBubble(item: Item, me: boolean, heard?: string) {
+    if (!me) this.lastLine = item;
     const row = el('div', `bubble-row ${me ? 'me' : 'other'}`);
     const bubble = el('button', 'bubble') as HTMLButtonElement;
     bubble.title = '다시 듣기';
@@ -368,6 +499,8 @@ export class DialogueWindow {
     });
     if (!me) row.append(el('div', 'avatar', '🙂'));
     row.append(bubble);
+    this.log.querySelector('.current')?.classList.remove('current');
+    row.classList.add('current');
     this.log.append(row);
     this.log.scrollTop = this.log.scrollHeight;
   }

@@ -5,7 +5,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // someone is in reach, when you tap them, and when you reach the way out.
 import * as THREE from 'three';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { photoCast, type PhotoActor } from './japan';
+import { faceRig } from './faceRig';
+import { lang } from '../lang';
+import { startPerformance } from './performance';
+import { filmPortraitFor, listeningFilmFor } from '../film';
+import { figures, photoCast, type PhotoActor } from './japan';
 import { Person, PhoneProp, faceToward, suitcase, type Look } from './kit';
 import { NavGrid } from './nav';
 import type { Place, Walker } from './place';
@@ -16,6 +20,7 @@ export interface WorldHooks {
   onView?(x: number, z: number, yaw: number): void;
   /** The nearest person in talking range changed (null: nobody). */
   onNear(id: string | null): void;
+  onApproach?(id: string): void;
   /** You asked to talk to [id] (button, key, or walked up after tapping them). */
   onTalk(id: string): void;
   /** You stepped into / out of the exit area. */
@@ -25,16 +30,57 @@ export interface WorldHooks {
 }
 
 export interface NpcSpec {
+  dialogues:string[];
   id: string;
   name: string;
   look: Look;
   /** On the phone: a ringing phone stands in their spot instead of a person. */
   phone?: boolean;
   portrait?: number;
+  pitch?: number;
 }
 
 /** A person, or the phone standing in for someone on the phone. */
 type Actor = Person | PhoneProp | PhotoActor;
+
+// English casting is keyed by lesson, since "friend" or "staff" can
+// represent several unrelated speakers. Mike, Emma and the roommate recur.
+const englishCast = [
+  4,9,7,3,14,8,1,6,3,7,7,14,5,15,1,13,0,12,3,1,8,11,2,9,
+  14,3,1,3,2,5,12,14,2,13,3,12,0,1,9,12,3,0,1,12,13,14,6,
+];
+const chicagoCast=[4,5,10,7,6,2,8,11,10,13,14,15,6,3,11,0,5,4];
+// Reuse the clothing and walking skeletons in the street, with a new
+// scanned head attached to the neck joint. No duplicate Japanese face.
+const wardrobe=[30,13,17,8,0,1,30,2,26,5,9,16,17,13,30,12];
+export function castId(spec:NpcSpec):string{
+  const lesson=spec.dialogues[0];
+  if(lesson.startsWith('en-u')){
+    const unit=Number(lesson.slice(4,6));
+    const role=unit===2 && spec.id==='coffee'?8:unit===33 && spec.id==='walker'?13:englishCast[unit-1];
+    return 'en'+role;
+  }
+  if(lesson.startsWith('chi-d'))return 'en'+chicagoCast[Number(lesson.slice(5))-1];
+  const portrait=spec.portrait ?? (spec.name.includes('회사') ? 46 : (spec.pitch??1)>1.15 ? 8 : 27);
+  return 'ja'+figures[portrait];
+}
+
+function westernActor(cast:ReturnType<typeof photoCast>,id:string,scale?:number,luggage?:number,seat?:number){
+  return withPortrait(cast(wardrobe[Number(id.slice(2))],scale,luggage,seat),id);
+}
+
+function withPortrait(person:PhotoActor,portrait:string){
+  person.ready=Promise.all([person.ready,faceRig(portrait,true)]).then(([,rig])=>{
+    const neck=person.root.getObjectByName('face');
+    if(!neck || !person.root.parent?.parent){rig.dispose();return;}
+    for(const part of neck.children)part.visible=false;
+    const unit=66/rig.chin;
+    rig.root.scale.setScalar(unit);
+    rig.root.position.set(0,portrait==='sushi-staff'?60:66,39);
+    neck.add(rig.root);
+  });
+  return person;
+}
 
 interface Npc {
   spec: NpcSpec;
@@ -109,6 +155,9 @@ export class World {
   }
 
   private talkingWith: string | null = null;
+  private motion: import('../dialogue').SpeakerMotion = 'listen';
+  private performance?: ReturnType<typeof startPerformance>;
+  private conversationZoom = 0;
   private near: string | null = null;
   private insideExit = false;
   private exitOpen = false;
@@ -188,6 +237,7 @@ export class World {
     this.scene.add(this.hemi, this.sun, this.sun.target);
 
     this.place = place;
+    this.conversationZoom = 0;
     this.doorPrompt = '';
     this.hooks.onDoor?.('', false);
     this.greeted = false;
@@ -261,7 +311,12 @@ export class World {
     for (const spec of npcs) {
       const spot = place.spots[spec.id];
       if (!spot) throw new Error(`no spot for ${spec.id}`);
-      const person = spec.phone ? new PhoneProp() : cast && spec.portrait !== undefined ? cast(spec.portrait,spec.look.scale) : new Person(spec.look);
+      const id=castId(spec);
+      const portrait=filmPortraitFor(id,spec.dialogues[0]);
+      const person = spec.phone ? new PhoneProp() : !cast ? new Person(spec.look)
+        : id.startsWith('en') ? westernActor(cast,id,spec.look.scale,undefined,spec.id==='seatmate'?.48:undefined)
+        : portrait ? withPortrait(cast(spec.portrait??0,spec.look.scale),portrait)
+        : cast(spec.portrait??0,spec.look.scale);
       person.root.position.set(spot.x, 0, spot.z);
       person.root.rotation.y = spot.facing ?? 0;
       const tag = document.createElement('div');
@@ -292,7 +347,10 @@ export class World {
     // passers-by
     this.walkers = place.walkers.map((def,i) => {
       const figure=def.portrait ?? (def.look.apron ? (def.look.hat ? 26 : 23) : [17,27,30,35,39,41,50,54][i%8]);
-      const person = cast ? cast(figure,def.look.scale,def.suitcase,def.seat) : new Person(def.look);
+      const role=def.look.apron ? 8 : [12,3,2,1,0,13,14,15][i%8];
+      const person = !cast ? new Person(def.look) : lang()==='en'
+        ? westernActor(cast,'en'+role,def.look.scale,def.suitcase,def.seat)
+        : cast(figure,def.look.scale,def.suitcase,def.seat);
       const [x, z] = def.path[0];
       if (!cast && def.suitcase !== undefined) {
         const bag = suitcase(def.suitcase, { x: 0.48, z: -0.25 });
@@ -369,20 +427,26 @@ export class World {
     this.yaw = side === 1 ? 0 : Math.PI;
     this.pitch = 0;
     if (door.open) {
-      if (side === 1) this.goTo('chef');
-      else this.walkTo(0, door.z + 1.6, {});
+      if (side === 1) {
+        const host = this.npcs.values().next().value;
+        if (host) this.goTo(host.spec.id);
+      } else if (this.exitOpen && this.place && this.place.exit.z > door.z && !this.place.portrait) this.goToExit();
+      else this.walkTo(door.x, door.z + 1.6, {});
     } else if (door.openFrom(this.player)) {
       this.target = null;
       this.vel.set(0, 0);
       this.hooks.onSlide?.(true, true);
     } else {
-      this.walkTo(0, door.z + side * 1.45, { door: true });
+      this.walkTo(door.x, door.z + side * 1.45, { door: true });
     }
   }
 
   /** Freeze moving and frame the camera on a conversation (or release with null). */
   focus(id: string | null) {
+    this.performance?.close();
+    this.performance = undefined;
     this.talkingWith = id;
+    this.motion = 'listen';
     this.counterView = 'standing';
     this.seated = this.lookingDown = 0;
     if (this.place?.firstPerson) {
@@ -397,7 +461,15 @@ export class World {
     this.keys.clear();
     if (id) {
       const npc = this.npcs.get(id);
-      if (npc) faceToward(this.player.person.root, npc.x - this.player.x, npc.z - this.player.z, 1, 100);
+      if (npc) {
+        faceToward(this.player.person.root, npc.x - this.player.x, npc.z - this.player.z, 1, 100);
+        if (!this.place?.portrait) {
+          const figure = castId(npc.spec);
+          const lesson=npc.spec.dialogues[0];
+          this.performance = startPerformance(figure, npc.spec.phone ? lesson : undefined,
+            npc.person.root, listeningFilmFor(figure,lesson), filmPortraitFor(figure,lesson));
+        }
+      }
     }
   }
 
@@ -405,7 +477,9 @@ export class World {
   goTo(id: string) {
     const npc = this.npcs.get(id);
     if (!npc || this.paused) return;
-    if (Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < TALK_RANGE) this.hooks.onTalk(id);
+    const door = this.place?.shopDoor;
+    const sameRoom = !door || door.sideOf(this.player.z) === door.sideOf(npc.z);
+    if (sameRoom && Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < TALK_RANGE) this.hooks.onTalk(id);
     else this.walkTo(npc.x, npc.z, { npc: id, within: TALK_RANGE - 0.7 });
   }
 
@@ -442,7 +516,9 @@ export class World {
 
   // ───────── input ─────────
 
-  portraitMotion(state: import('../dialogue').SpeakerMotion) {
+  portraitMotion(state: import('../dialogue').SpeakerMotion, track?:import('../articulation').Articulation) {
+    this.motion = state;
+    this.performance?.play(state,track);
     if (this.talkingWith) this.place?.portrait?.play(state);
   }
 
@@ -544,19 +620,17 @@ export class World {
       return;
     }
     const exit = this.place?.exit;
-    if (this.place?.exitDoor && ray.intersectObject(this.place.exitDoor).length) {
-      if (this.exitOpen) this.goToExit();
-      else this.hooks.onExit();
+    const onExit = !!onGround && !!exit && Math.hypot(point.x - exit.x, point.z - exit.z) < exit.r + 0.4;
+    if (door && !this.place?.portrait && !door.open && door.sideOf(this.player.z) === 1) {
+      if (onGround && point.z > door.z) this.walkTo(point.x, point.z, {});
       return;
     }
-    const onExit = !!onGround && !!exit && Math.hypot(point.x - exit.x, point.z - exit.z) < exit.r + 0.4;
     const hits = ray.intersectObjects([...this.npcs.values()].map((n) => n.hit), false);
     // an open exit wins over someone standing in front of it
     if (hits.length && !(onExit && this.exitOpen)) {
       const id = hits[0].object.userData.npc as string;
       const npc = this.npcs.get(id)!;
-      if (Math.hypot(npc.x - this.player.x, npc.z - this.player.z) < TALK_RANGE) this.hooks.onTalk(id);
-      else this.walkTo(npc.x, npc.z, { npc: id, within: TALK_RANGE - 0.7 });
+      this.goTo(id);
       this.showTap(npc.x, npc.z);
       return;
     }
@@ -577,10 +651,10 @@ export class World {
       this.pitch = o.exit ? -0.16 : 0;
     }
     const door = this.place?.shopDoor;
-    if (door && !door.open && door.sideOf(p.z) !== door.sideOf(z)) {
+    if (door && this.place?.portrait && !door.open && door.sideOf(p.z) !== door.sideOf(z)) {
       // A quest, ground tap or exit shortcut may approach, never bypass the door.
       const side = door.sideOf(p.z);
-      x = 0;
+      x = door.x;
       z = door.z + side * 1.28;
       this.yaw = side > 0 ? 0 : Math.PI;
       this.pitch = 0;
@@ -654,11 +728,20 @@ export class World {
     }
     if ((dx || dz) && this.target) this.target = null;
     let arrive = false;
-    if (!dx && !dz && this.target && !this.paused) {
+    const door = this.place?.shopDoor;
+    const destination = this.target?.path.at(-1);
+    // Keep the original route while the leaves slide apart. A selected task
+    // can cross a closed doorway, but the player still walks through the gap.
+    const crossing = door && !this.place?.portrait && destination && door.sideOf(p.z) !== door.sideOf(destination[1]);
+    const atDoor = crossing && !door.open && Math.hypot(p.x - door.x, p.z - door.z) < 1.5;
+    if (atDoor && !this.paused) {
+      if (door.openFrom(p)) this.hooks.onSlide?.(true, true);
+      this.vel.set(0, 0);
+    } else if (!dx && !dz && this.target && !this.paused) {
       const t = this.target;
       const npc = t.npc ? this.npcs.get(t.npc) : undefined;
       const exit = this.place!.exit;
-      if (npc && Math.hypot(npc.x - p.x, npc.z - p.z) <= TALK_RANGE - 0.5) arrive = true;
+      if (npc && !crossing && Math.hypot(npc.x - p.x, npc.z - p.z) <= TALK_RANGE - 0.5) arrive = true;
       else if (t.exit && Math.hypot(exit.x - p.x, exit.z - p.z) <= exit.r * 0.5) arrive = true;
       else {
         let [wx, wz] = t.path[0];
@@ -686,10 +769,10 @@ export class World {
     p.x += this.vel.x * dt;
     p.z += this.vel.y * dt;
     this.resolve(p, PLAYER_R);
-    const door = this.place?.shopDoor;
     if (door) {
-      if (door.step(dt, p, before.z, PLAYER_R)) this.hooks.onSlide?.(false, true);
-      const prompt = door.prompt(p, this.yaw);
+      if (!this.paused && door.step(dt, p, before.z, PLAYER_R)) this.hooks.onSlide?.(false, true);
+      const approach = !this.place?.portrait && p.z > door.z && Math.abs(p.x - door.x) < 1.6 && Math.cos(this.yaw) > .6;
+      const prompt = door.prompt(p, this.yaw) || (approach ? '문 앞으로 가서 열기 · E' : '');
       if (this.doorPrompt !== prompt) {
         this.doorPrompt = prompt;
         this.hooks.onDoor?.(prompt, door.moving);
@@ -701,7 +784,7 @@ export class World {
       this.bob += (Math.min(1, moved / Math.max(dt, 0.001)) - this.bob) * Math.min(1, dt * 10);
     }
     const speed = moved / Math.max(dt, 1e-4);
-    if (this.target && !arrive) {
+    if (this.target && !arrive && !atDoor) {
       // walking into a wall: give up instead of pushing forever
       this.stuck = speed < 0.4 ? this.stuck + dt : 0;
       if (this.stuck > 0.5) {
@@ -818,7 +901,9 @@ export class World {
       const d = Math.hypot(dx, dz);
       const inFront = !this.place?.firstPerson || this.place.portrait ||
         dx*Math.sin(this.yaw)+dz*Math.cos(this.yaw) > d*.5;
-      if (d < best && inFront) {
+      const door = this.place?.shopDoor;
+      const throughDoor = door && !door.open && door.sideOf(this.player.z) !== door.sideOf(n.z);
+      if (d < best && inFront && !throughDoor) {
         best = d;
         nearest = n.spec.id;
       }
@@ -839,7 +924,11 @@ export class World {
         let bearing=Math.atan2(Math.sin(angle),Math.cos(angle));
         // Give the head a lead. A small change of bearing should never
         // rotate the shoes, and a passer-by behind the counter is ignored.
-        if (!this.paused) {
+        if (this.talkingWith === n.spec.id) {
+          const step = bearing * (1 - Math.exp(-dt * 8));
+          body.y += step;
+          n.person.update(dt, 0, bearing - step, d, guide, this.motion);
+        } else if (!this.paused) {
           const noticed=inFront && d<3.8 && (Math.abs(bearing)<1.65 || d<1.8);
           n.engagement=clamp(n.engagement+(noticed ? dt : -dt*.65),0,.65);
           if (noticed && n.engagement>.32 && Math.abs(bearing)>.62) {
@@ -861,12 +950,19 @@ export class World {
         }
         n.person.update(dt,0);
       }
-      if (this.talkingWith === n.spec.id) n.person.gesture(this.time);
+      if (this.talkingWith === n.spec.id && !('ready' in n.person)) n.person.gesture(this.time);
     }
     if (this.paused) return;
     if (nearest !== this.near) {
       this.near = nearest;
       this.hooks.onNear(nearest);
+    }
+    // Only greet a deliberate, head-on approach. Don't interrupt a route
+    // to a different person or start talking as soon as a room loads.
+    if (nearest && !this.target && !this.place?.portrait && best < 1.95 && this.keyDir()[1] < 0) {
+      const n = this.npcs.get(nearest)!;
+      const ahead = (this.player.x - n.x) * Math.sin(this.yaw) + (this.player.z - n.z) * Math.cos(this.yaw);
+      if (ahead > best * .88) this.hooks.onApproach?.(nearest);
     }
     const exit = this.place!.exit;
     const inside = Math.hypot(this.player.x - exit.x, this.player.z - exit.z) < exit.r;
@@ -895,7 +991,29 @@ export class World {
         const pullBack = THREE.MathUtils.clamp(1.4/this.camera.aspect - 1.6,0,.74);
         this.pitch = THREE.MathUtils.lerp(this.pitch, -.115, this.seated) - this.lookingDown*(.52-.32*pullBack);
         this.camera.position.set(npc.x, 1.49-.23*this.seated, npc.z+2.22-.87*this.seated+pullBack*this.lookingDown);
-      } else this.camera.position.set(x, (this.place.portrait ? 1.49 : 1.56) + Math.sin(this.stride) * bob, z);
+      } else if (!this.place.portrait) {
+        // Frame the live actor above the subtitles without moving the player
+        // through counters. Zoom depends on the actual speaking distance.
+        const ease = snap || this.reducedMotion.matches ? 1 : 1 - Math.exp(-dt * 7);
+        this.conversationZoom += (Number(!!npc) - this.conversationZoom) * ease;
+        const zoom = this.conversationZoom;
+        const distance = npc ? Math.hypot(x - npc.x, z - npc.z) : 1;
+        let eyes = 1.56;
+        if (npc) {
+          eyes *= npc.spec.look.scale ?? 1;
+          if (npc.spec.phone) eyes = 1.32;
+          if (npc.spec.id === 'seatmate') eyes = 1.32;
+        }
+        const height = this.camera.aspect < .85 ? 1.46 : 1.08;
+        const fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * Math.max(.6, distance - .09))));
+        this.camera.fov = THREE.MathUtils.lerp(66, Math.min(68, fov), zoom);
+        // A counter screen or the near side of a booth can be between
+        // the player and the speaker even at a valid conversation spot.
+        this.camera.near = npc ? Math.max(.045, distance - .48) : .045;
+        this.camera.updateProjectionMatrix();
+        if (npc) this.pitch = -Math.atan(.43 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
+        this.camera.position.set(x, THREE.MathUtils.lerp(1.56, eyes, zoom) + Math.sin(this.stride) * bob, z);
+      } else this.camera.position.set(x, 1.49 + Math.sin(this.stride) * bob, z);
       if (!this.paused) this.hooks.onView?.(x, z, this.yaw);
       this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
       return;
@@ -939,16 +1057,18 @@ export class World {
 
   private readonly frame = (now: number) => {
     requestAnimationFrame(this.frame);
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const dt = Math.max(0, Math.min(.15, (now - this.last) / 1000));
     this.last = now;
     if (!this.place) return;
-    // The full-screen conversation covers both WebGL and the labels.
-    // Keep the frame clock current, so resuming does not jump the player.
-    if (this.talkingWith && this.place.firstPerson && !this.place.portrait && document.querySelector('.jp-stage')) return;
     this.time += dt;
-    this.movePlayer(dt);
-    this.moveFollowers(dt);
-    this.moveWalkers(dt);
+    // Slow GPUs still advance at walking pace. Bound each physics step so
+    // neither the player nor a follower can tunnel through thin door rails.
+    const steps = Math.max(1, Math.ceil(dt / .05));
+    for (let i = 0; i < steps; i++) {
+      this.movePlayer(dt / steps);
+      this.moveFollowers(dt / steps);
+      this.moveWalkers(dt / steps);
+    }
     this.updateNpcs(dt);
     if (this.place.firstPerson && !this.place.portrait) {
       for (const a of [...this.npcs.values(), ...this.walkers, ...this.followers]) {
@@ -957,7 +1077,8 @@ export class World {
         const distance = Math.hypot(dx,dz);
         if ('tag' in a) {
           // Do not let a distant prompt cover a closer speaker's face.
-          let hidden = distance > 19;
+          const door = this.place.shopDoor;
+          let hidden = distance > 12 || !!this.talkingWith || !!(door && this.player.z > door.z);
           for (const other of this.npcs.values()) {
             const ox = this.player.x-other.x, oz = this.player.z-other.z;
             const near = Math.hypot(ox,oz);
@@ -970,9 +1091,16 @@ export class World {
           }
           a.tag.style.visibility = hidden ? 'hidden' : '';
         }
-        else a.person.root.visible = distance > .79;
+        else {
+          const speaker = this.talkingWith && this.npcs.get(this.talkingWith);
+          const inShot = speaker && distance < Math.hypot(this.player.x - speaker.x, this.player.z - speaker.z) + .15;
+          a.person.root.visible = distance > .79 && !inShot;
+        }
       }
     }
+    const door = this.place.shopDoor;
+    const behindDoor = door && !door.open && door.sideOf(this.player.z) !== door.sideOf(this.place.exit.z);
+    this.exitTag.visible = this.exitMarker.visible = !this.talkingWith && !behindDoor && (this.exitOpen || !!this.place.portrait);
     this.place.update?.(this.time, dt);
     this.place.updateEntrance?.(dt, !this.paused && this.player.z > 1 && Math.cos(this.yaw) < -0.45, this.hooks.onSlide);
     const pulse = 1 + Math.sin(this.time * 3) * 0.06;
@@ -985,6 +1113,7 @@ export class World {
     this.placeCamera(false, dt);
     if (this.walkCamera) this.walkCamera.render(this.renderer,this.scene,this.camera,!!this.place.roomLight);
     else this.renderer.render(this.scene, this.camera);
+    this.performance?.sampleRoom(this.renderer.domElement);
     this.labels.render(this.scene, this.camera);
   };
 }

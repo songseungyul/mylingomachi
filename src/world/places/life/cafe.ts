@@ -70,9 +70,9 @@ export function buildCafe(): Place {
       exposure: 1.1,
     },
     walkers: [
-      { look: { shirt: 0xf8fafc, pants: 0x1f2937, apron: 0x166534, hairStyle: 'bun', hair: 0x3b2417 }, path: [[3, -4.3], [8.6, -4.3]], speed: 0.7 },
-      { look: { shirt: 0xa855f7, pants: 0x334155, hairStyle: 'long', hair: 0x1c1917 }, path: [[-7.9, -3.9]], facing: Math.PI },
-      { look: { shirt: 0x0ea5e9, pants: 0x1e293b, hairStyle: 'short', glasses: true }, path: [[-7.15, -0.6]], facing: Math.PI / 2 },
+      { look: { shirt: 0xf8fafc, pants: 0x1f2937, apron: 0x166534, hairStyle: 'bun', hair: 0x3b2417 }, portrait: 5, path: [[2.4, -4.55], [4.4, -4.55]], speed: 0.7 },
+      { look: { shirt: 0xa855f7, pants: 0x334155, hairStyle: 'long', hair: 0x1c1917 }, seat: .48, path: [[-7.9, -3.95]], facing: Math.PI },
+      { look: { shirt: 0x0ea5e9, pants: 0x1e293b, hairStyle: 'short', glasses: true }, seat: .48, path: [[-7.15, -0.6]], facing: Math.PI / 2 },
     ],
   };
 }

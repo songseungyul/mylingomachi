@@ -1,6 +1,5 @@
 // 비행기 안(장거리 국제선 이코노미): 왼쪽이 비행기 앞쪽. 가운데 통로를 따라 3-3 좌석이
 // 줄지어 있고, 뒤 벽에는 둥근 창과 짐칸, 왼쪽 끝에는 갤리(승무원 공간)와 문.
-// 카메라는 비행기 옆에서 내려다보므로 앞쪽(카메라 쪽) 벽은 낮게 둔다.
 import { box, glow, ground, group, sign, type Look } from '../../kit';
 import { Builder, type Place, type Walker } from '../../place';
 
@@ -31,11 +30,12 @@ export function buildAirplane(): Place {
   // the aisle carpet
   b.add(box(x2 - x1, 0.015, 0.9, 0x1e3a8a, { x: 0, shadow: false }));
 
-  // fuselage: the window side at the back, full height; the camera side low
+  // Enclose the cabin on both sides at eye level.
   b.block(box(x2 - x1 + 0.6, 2.9, 0.2, 0xe5e7eb, { z: -2.95 }), 0, -2.95, x2 - x1 + 0.6, 0.2);
-  b.block(box(x2 - x1 + 0.6, 0.7, 0.2, 0xd1d5db, { z: 2.95 }), 0, 2.95, x2 - x1 + 0.6, 0.2);
+  b.block(box(x2 - x1 + 0.6, 2.9, 0.2, 0xd1d5db, { z: 2.95 }), 0, 2.95, x2 - x1 + 0.6, 0.2);
   b.block(box(0.2, 2.9, 6.1, 0xd1d5db, { x: x1 - 0.3 }), x1 - 0.3, 0, 0.2, 6.1);
   b.block(box(0.2, 2.9, 6.1, 0xd1d5db, { x: x2 + 0.3 }), x2 + 0.3, 0, 0.2, 6.1);
+  b.add(box(x2 - x1 + .6, .1, 6, 0xf8fafc, { y: 2.9 }));
   // overhead bins and the windows under them
   b.add(box(x2 - x1 - 3, 0.5, 0.6, 0xf3f4f6, { x: 1.5, y: 2.1, z: -2.55, round: 0.05 }));
   for (let i = 0; i < ROWS; i++) {
@@ -68,11 +68,12 @@ export function buildAirplane(): Place {
   for (let i = 0; i < ROWS; i++) {
     for (let s = 0; s < SEAT_Z.length; s++) {
       n++;
-      if ((n * 7) % 5 === 0 || (n * 3) % 7 === 0) continue;
+      // Spread passengers over all rows. A few pairs share a row.
+      if (s !== (i * 5) % 6 && !(i % 4 === 0 && s === 4)) continue;
       // keep the row where you sit (and your neighbour) free
       if (i === 12 && s < 3) continue;
-      const look: Look = { shirt: shirts[n % shirts.length], pants: 0x1f2937, hairStyle: hairs[n % hairs.length], hair: n % 4 ? 0x1c1917 : 0x8b5a2b, scale: 0.82 };
-      walkers.push({ look, path: [[ROW0 + i - 0.05, SEAT_Z[s]]], facing: FRONT });
+      const look: Look = { shirt: shirts[n % shirts.length], pants: 0x1f2937, hairStyle: hairs[n % hairs.length], hair: n % 4 ? 0x1c1917 : 0x8b5a2b, scale: 1 };
+      walkers.push({ look, seat: .48, path: [[ROW0 + i - 0.05, SEAT_Z[s]]], facing: FRONT });
     }
   }
   // a flight attendant in the galley

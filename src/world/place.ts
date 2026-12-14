@@ -54,8 +54,7 @@ export interface Place {
   /** Aim the camera this far ahead (toward -z) of you, to keep a tall landmark in view. */
   cameraAhead?: number;
   firstPerson?: boolean;
-  exitDoor?: THREE.Mesh;
-  shopDoor?: ReturnType<typeof import('./places/ramen').ramenShop>;
+  shopDoor?: ReturnType<typeof import('./slidingDoor').slidingDoor>;
   updateEntrance?: ReturnType<typeof import('./places/arrival').restaurant>;
   /** People already pictured on the scenery retain their interaction targets. */
   picturedNpcs?: string[];

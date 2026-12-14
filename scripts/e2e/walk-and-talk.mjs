@@ -143,7 +143,10 @@ async function finishDialogue(label) {
 
 async function waitPlace(chapter) {
   await page.waitForFunction((c) => window.__machi?.chapter() === c && document.querySelector('#travel.hidden'), { timeout: 20000, polling: 100 }, chapter);
-  await (await page.$('.jp-entry:not(:disabled)'))?.click();
+  if (tripId !== 'night' && await page.$('#door-button:not(.hidden)')) {
+    await page.click('#door-button');
+    await page.waitForFunction(() => document.querySelector('#door-button').textContent.includes('들어가기'));
+  }
   await sleep(1200);
 }
 

@@ -132,7 +132,60 @@ export function similarityEn(a: string, b: string): number {
   return 1 - levenshteinWords(x, y) / Math.max(x.length, y.length);
 }
 
+function score(target: Item, heard: string[]) {
+  if (lang() !== 'en') return bestMatch(target, heard);
+  const forms = [target.text, ...(target.alt ?? [])];
+  return Math.max(0, ...heard.flatMap(h => forms.map(form => similarityEn(h, form))));
+}
+
 export function spokenCorrectly(target: Item, heard: string[]): boolean {
-  if (lang() === 'en') return heard.some((h) => [target.text, ...(target.alt ?? [])].some((form) => similarityEn(h, form) >= PASS_MARK_EN));
-  return bestMatch(target, heard) >= PASS_MARK;
+  return score(target, heard) >= (lang() === 'en' ? PASS_MARK_EN : PASS_MARK);
+}
+
+// Short, unambiguous requests are accepted only when the corresponding
+// choice is actually available. Keep the lesson's stricter grading elsewhere.
+const intents: [RegExp, RegExp][] = [
+  [/^二人です/, /^(?:二人|二名|ふたり|にめい)(?:です|でお願いします|でおねがいします)?$/],
+  [/^三人です/, /^(?:三人|三名|さんにん|さんめい)(?:です|でお願いします|でおねがいします)?$/],
+  [/^てぶる席/, /^てぶる(?:席|せき)?(?:で|を)?(?:お願いします|おねがいします|ください)?$/],
+  [/^まぐろ/, /^(?:まぐろ|鮪)(?:は|ありますか|はありますか)?$/],
+  [/^さもん/, /^さもん(?:で|を)?(?:お願いします|おねがいします|ください)?$/],
+  [/^一皿/, /^(?:一皿|ひとさら)(?:で|を)?(?:お願いします|おねがいします|ください)?$/],
+  [/^二皿/, /^(?:二皿|ふたさら)(?:で|を)?(?:お願いします|おねがいします|ください)?$/],
+  [/^現金/, /^(?:現金|げんきん)(?:で)?(?:お願いします|おねがいします|払います|はらいます)?$/],
+  [/^かど/, /^(?:くれじっと)?かど(?:で)?(?:お願いします|おねがいします|払います|はらいます)?$/],
+  [/^紅茶を/, /^(?:紅茶|こうちゃ)(?:を)?(?:一つ|ひとつ)?(?:ください|お願いします|おねがいします)?$/],
+  [/^こひを/, /^こひ(?:を)?(?:一つ|ひとつ)?(?:ください|お願いします|おねがいします)?$/],
+  [/^海鮮丼を二つ/, /^(?:海鮮丼|かいせんどん)?(?:を)?(?:二つ|ふたつ|二個)(?:お願いします|おねがいします|ください)?$/],
+  [/^海鮮丼を三つ/, /^(?:海鮮丼|かいせんどん)?(?:を)?(?:三つ|みっつ|三個)(?:お願いします|おねがいします|ください)?$/],
+  [/window seat/, /^(?:i would like |can i get )?(?:a )?window(?: seat)?(?: please)?$/],
+  [/aisle seat/, /^(?:i would like |can i get )?(?:an )?aisle(?: seat)?(?: please)?$/],
+  [/coffee/, /^(?:a )?coffee(?: please)?$/],
+  [/water/, /^(?:some )?water(?: please)?$/],
+  [/salad/, /^(?:a |the )?salad(?: please)?$/],
+  [/steak/, /^(?:the )?steak(?: please)?$/],
+  [/to go/, /^to go(?: please)?$/],
+  [/three people at eight/, /^(?:a table for )?three(?: people)? at eight(?: please)?$/],
+  [/two people at seven/, /^(?:a table for )?two(?: people)? at seven(?: please)?$/],
+];
+
+function intentScore(answer: Item, input: string) {
+  const normalize = (text: string) => lang()==='ja' ? normalizeJa(text) : normalizeEn(text).join(' ');
+  const prompt = normalize(answer.text), speech = normalize(input);
+  return intents.some(([match,request])=>match.test(prompt) && request.test(speech)) ? 1 : score(answer, [input]);
+}
+
+// 二人です and 三人です are close enough to pass the same threshold.
+// Prefer the strongest match to the recognizer's first viable transcript.
+export function spokenReply(answer: Item, alternative: Item | undefined, heard: string[]) {
+  if (!alternative) return spokenCorrectly(answer, heard) ? answer : null;
+  for (const transcript of heard) {
+    const a = intentScore(answer,transcript), b = intentScore(alternative,transcript);
+    // If only the number differs, guessing an unoffered quantity would
+    // give the wrong order while still passing the fuzzy threshold.
+    if (a === b && normalizeJa(answer.text).replace(/[一二三四]/g,'#') ===
+        normalizeJa(alternative.text).replace(/[一二三四]/g,'#')) continue;
+    if (Math.max(a,b) >= (lang() === 'en' ? PASS_MARK_EN : PASS_MARK)) return b > a ? alternative : answer;
+  }
+  return null;
 }

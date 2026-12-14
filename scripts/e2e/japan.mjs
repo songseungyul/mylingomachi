@@ -4,7 +4,7 @@ import {mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const url = process.argv[2] ?? 'http://127.0.0.1:5173/';
 mkdirSync('e2e-out',{recursive:true});
-const browser = await puppeteer.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--mute-audio']});
+const browser = await puppeteer.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
 const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', e=>errors.push(String(e)));
@@ -34,22 +34,40 @@ async function complete() {
 try {
   await page.setViewport({width:1080,height:700});
   await page.goto(url+'?trip=fukuoka&chapter=2');
-  await page.waitForSelector('.jp-entry');
+  await page.waitForSelector('#door-button:not(.hidden)');
   await shot('door');
   await page.keyboard.press('e');
-  await page.waitForSelector('.jp-entry',{hidden:true});
-  await sleep(700);
+  await page.waitForFunction(()=>document.querySelector('#door-button').textContent.includes('들어가기'));
+  assert.equal(await page.$('.jp-stage'), null);
   await shot('sushi');
-  await page.click('#quests summary');
-  await page.click('#quest-list li');
+  await page.keyboard.press('e');
   await page.waitForSelector('.jp-stage');
-  await sleep(850);
+  await page.waitForSelector('.performance[data-playing]');
+  await page.waitForSelector('.say-card');
   await shot('greeting');
+  const original = await page.$eval('.say-card', e => e.dataset.expect);
+  await page.click('.other-reply');
+  assert.notEqual(await page.$eval('.say-card', e => e.dataset.expect), original);
+  await page.click('.dlg-row .link-button');
+  await page.click('.option:first-child');
+  await page.click('.dlg-panel > .primary');
+  await page.waitForSelector('.feedback.good');
+  await page.click('.feedback .primary');
+  await page.waitForSelector('.bubble-row.me');
+  assert.match(await page.$eval('.bubble-row.me', e => e.textContent), /二人です/);
+  await page.click('#dlg-history');
+  await page.waitForSelector('.dialogue.history .bubble');
+  await page.click('#dlg-history');
+  await page.click('#dlg-ko');
+  await page.waitForSelector('.dialogue.no-translation');
+  await page.click('#dlg-ko');
   await complete();
   await sleep(650);
+  await page.waitForSelector('.summary .scene-result');
   await shot('order');
   await page.click('.jp-prop');
   await page.waitForSelector('.jp-prop.inspect');
+  await page.click('.jp-prop.inspect');
   await page.click('.summary .primary');
   await page.waitForSelector('#dialogue.hidden');
   await page.waitForSelector('#quest-list li.done');
@@ -58,41 +76,47 @@ try {
   await shot('reverse');
   const result = await page.evaluate(async()=>{
     const { trips } = await import('/src/trip.ts');
-    const { prepareJapan } = await import('/src/world/japan.ts');
+    const { prepareWalk } = await import('/src/world/japan.ts');
     const { NavGrid } = await import('/src/world/nav.ts');
-    let chapters=0, people=0, calls=0, lines=0;
+    let chapters=0, people=0, calls=0, lines=0, doors=0;
     const unreachable=[];
-    for (const trip of trips.filter(t=>t.lang==='ja' && t.id!=='night')) {
+    for (const trip of trips.filter(t=>t.id!=='night')) {
       for (const c of trip.chapters) {
         const p=c.build();
-        prepareJapan(p,c);
+        prepareWalk(p,c);
+        if (!p.firstPerson) throw Error(c.local);
+        if (p.shopDoor) doors++;
         chapters++;
         const grid = new NavGrid(p.bounds,p.colliders,c.npcs.map(n=>({...p.spots[n.id],r:.42})),.34);
         for(const n of c.npcs) {
           const spot=p.spots[n.id];
           if(!grid.path(p.start.x,p.start.z,spot.x,spot.z,1.7)) unreachable.push([trip.id,c.local,n.id]);
           if(n.phone) calls++;
-          else if(Number.isInteger(n.portrait) && n.portrait>=0 && n.portrait<66) people++;
+          else {
+            if (trip.lang==='ja' && !(Number.isInteger(n.portrait) && n.portrait>=0 && n.portrait<66)) throw Error(n.name);
+            people++;
+          }
           lines+=n.dialogues.length;
         }
         if(!grid.path(p.start.x,p.start.z,p.exit.x,p.exit.z)) unreachable.push([trip.id,c.local,'exit']);
       }
     }
-    return {chapters,people,calls,lines,unreachable};
+    return {chapters,people,calls,lines,doors,unreachable};
   });
   console.log(result);
-  assert.deepEqual([result.chapters,result.people,result.calls],[36,85,4]);
+  assert.deepEqual([result.chapters,result.people+result.calls,result.lines,result.doors],[68,159,180,43]);
   assert.deepEqual(result.unreachable,[]);
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
   await page.goto(url+'?trip=life1&chapter=1');
-  await page.waitForSelector('.jp-entry');
-  await page.tap('.jp-entry');
-  await page.waitForSelector('.jp-entry',{hidden:true});
+  await page.waitForSelector('#door-button:not(.hidden)');
+  await page.tap('#game canvas');
+  await page.waitForFunction(()=>document.querySelector('#door-button').textContent.includes('들어가기'));
   await shot('cafe');
   await page.tap('#quests summary');
   await page.tap('#quest-list li');
   await page.waitForSelector('.jp-stage');
-  await sleep(800);
+  await page.waitForSelector('.performance[data-playing]');
+  await page.waitForSelector('.say-card');
   await complete();
   await sleep(600);
   await shot('coffee');

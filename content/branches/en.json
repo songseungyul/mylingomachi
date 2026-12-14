@@ -1,0 +1,1182 @@
+{
+  "routes": {
+    "en-u01-d1": {
+      "1": {
+        "answer": {
+          "en": "I'm here on business.",
+          "ko": "출장 왔어요."
+        },
+        "response": {
+          "en": "I see. Which country are you from?",
+          "ko": "그렇군요. 어느 나라에서 오셨어요?"
+        },
+        "resume": 3
+      }
+    },
+    "en-u02-d1": {
+      "3": {
+        "answer": {
+          "en": "Yes, with milk, please.",
+          "ko": "네, 우유 넣어 주세요."
+        },
+        "response": {
+          "en": "Coffee with milk. Anything for your friend?",
+          "ko": "우유 넣은 커피요. 친구분은 뭘 드릴까요?"
+        },
+        "resume": 5,
+        "effect": "milk"
+      },
+      "5": {
+        "answer": {
+          "en": "That's all, thank you.",
+          "ko": "그게 다예요, 감사합니다."
+        },
+        "response": {
+          "en": "Just the coffee, then. That's five dollars.",
+          "ko": "그럼 커피 한 잔만이군요. 5달러예요."
+        },
+        "resume": null
+      }
+    },
+    "en-u03-d1": {
+      "5": {
+        "answer": {
+          "en": "I'll have breakfast, please.",
+          "ko": "아침 식사를 할게요."
+        },
+        "response": {
+          "en": "I'll add breakfast to your room for ten dollars.",
+          "ko": "객실에 조식 10달러를 추가할게요."
+        },
+        "resume": null,
+        "effect": "breakfast"
+      }
+    },
+    "en-u04-d1": {
+      "5": {
+        "answer": {
+          "en": "I play tennis on weekends.",
+          "ko": "주말에는 테니스를 쳐요."
+        },
+        "response": {
+          "en": "There's a tennis court near my office.",
+          "ko": "제 사무실 근처에 테니스장이 있어요."
+        },
+        "resume": null
+      }
+    },
+    "en-u05-d1": {
+      "3": {
+        "answer": {
+          "en": "I exercise at night.",
+          "ko": "밤에 운동해요."
+        },
+        "response": {
+          "en": "What else do you do in the evening?",
+          "ko": "저녁에는 또 뭘 하세요?"
+        },
+        "resume": 5
+      }
+    },
+    "en-u06-d1": {
+      "1": {
+        "answer": {
+          "en": "Do you have any batteries?",
+          "ko": "건전지가 있나요?"
+        },
+        "response": {
+          "en": "Yes, next to the register.",
+          "ko": "네, 계산대 옆에 있어요."
+        },
+        "resume": 3
+      }
+    },
+    "en-u07-d1": {
+      "3": {
+        "answer": {
+          "en": "How about lunch at noon?",
+          "ko": "정오에 점심 어때?"
+        },
+        "response": {
+          "en": "Noon works for me. Where should we meet?",
+          "ko": "12시 좋아. 어디서 만날까?"
+        },
+        "resume": 5
+      },
+      "5": {
+        "answer": {
+          "en": "Let's meet at the cafe.",
+          "ko": "카페에서 만나자."
+        },
+        "response": {
+          "en": "Great. I'll get us a table.",
+          "ko": "좋아. 내가 자리 잡을게."
+        },
+        "resume": null
+      }
+    },
+    "en-u08-d1": {
+      "4": {
+        "answer": {
+          "en": "Can I get another pillow?",
+          "ko": "베개를 하나 더 받을 수 있을까요?"
+        },
+        "response": {
+          "en": "I'll send an extra pillow to your room.",
+          "ko": "객실로 베개 하나 더 보내 드릴게요."
+        },
+        "resume": null
+      }
+    },
+    "en-u09-d1": {
+      "4": {
+        "answer": {
+          "en": "I still can't find my bag.",
+          "ko": "아직 가방을 못 찾겠어요."
+        },
+        "response": {
+          "en": "Let's check the next carousel together.",
+          "ko": "옆 수하물 벨트를 같이 확인해 봐요."
+        },
+        "resume": null,
+        "follow": [
+          {
+            "answer": {
+              "en": "Yes, please.",
+              "ko": "네, 부탁합니다."
+            },
+            "response": {
+              "en": "Let's start at the far end.",
+              "ko": "저쪽 끝에서부터 살펴봐요."
+            }
+          },
+          {
+            "answer": {
+              "en": "I'll go to lost and found.",
+              "ko": "분실물 센터로 갈게요."
+            },
+            "response": {
+              "en": "It's by the exit.",
+              "ko": "출구 옆에 있어요."
+            }
+          }
+        ]
+      }
+    },
+    "en-u10-d1": {
+      "4": {
+        "answer": {
+          "en": "Could you clean this room instead?",
+          "ko": "대신 이 방을 청소해 주시겠어요?"
+        },
+        "response": {
+          "en": "Of course. I'll send housekeeping up now.",
+          "ko": "물론이죠. 지금 청소 직원을 보낼게요."
+        },
+        "resume": null,
+        "effect": "clean"
+      }
+    },
+    "en-u11-d1": {
+      "8": {
+        "answer": {
+          "en": "What time is checkout?",
+          "ko": "체크아웃은 몇 시인가요?"
+        },
+        "response": {
+          "en": "Please check out by eleven in the morning.",
+          "ko": "오전 11시까지 체크아웃해 주세요."
+        },
+        "resume": null
+      }
+    },
+    "en-u12-d1": {
+      "3": {
+        "answer": {
+          "en": "I went to the beach.",
+          "ko": "해변에 갔어요."
+        },
+        "response": {
+          "en": "Was it sunny at the beach?",
+          "ko": "해변은 날씨가 맑았나요?"
+        },
+        "resume": 5
+      }
+    },
+    "en-u13-d1": {
+      "3": {
+        "answer": {
+          "en": "I left it on the bus.",
+          "ko": "버스에 두고 내렸어요."
+        },
+        "response": {
+          "en": "What time did you get on the bus?",
+          "ko": "몇 시에 버스를 타셨나요?"
+        },
+        "resume": 5
+      }
+    },
+    "en-u14-d1": {
+      "3": {
+        "answer": {
+          "en": "Yes, it was a great game.",
+          "ko": "네, 멋진 경기였어요."
+        },
+        "response": {
+          "en": "Did you mind staying home to watch it?",
+          "ko": "경기 보느라 집에 있어도 괜찮았어요?"
+        },
+        "resume": 5
+      }
+    },
+    "en-u15-d1": {
+      "3": {
+        "answer": {
+          "en": "I'll stay for three days.",
+          "ko": "사흘 동안 있을 거야."
+        },
+        "response": {
+          "en": "Just three days? Can you send me some photos?",
+          "ko": "사흘만? 사진 좀 보내 줄래?"
+        },
+        "resume": 5
+      }
+    },
+    "en-u16-d1": {
+      "3": {
+        "answer": {
+          "en": "I'm waiting outside the station.",
+          "ko": "역 밖에서 기다리고 있어."
+        },
+        "response": {
+          "en": "Did you bring your book?",
+          "ko": "책 가져왔어?"
+        },
+        "resume": 5
+      }
+    },
+    "en-u17-d1": {
+      "5": {
+        "answer": {
+          "en": "I love tacos too.",
+          "ko": "저도 타코를 좋아해요."
+        },
+        "response": {
+          "en": "Let's try the new taco place for lunch.",
+          "ko": "점심에 새 타코 가게에 가 봐요."
+        },
+        "resume": null
+      }
+    },
+    "en-u18-d1": {
+      "4": {
+        "answer": {
+          "en": "Yes, I ordered pasta for us.",
+          "ko": "응, 우리 먹을 파스타 주문했어."
+        },
+        "response": {
+          "en": "Perfect. I'll order the drinks.",
+          "ko": "좋아. 음료는 내가 주문할게."
+        },
+        "resume": null
+      }
+    },
+    "en-u19-d1": {
+      "4": {
+        "answer": {
+          "en": "Could you take one more, please?",
+          "ko": "한 장 더 찍어 주실래요?"
+        },
+        "response": {
+          "en": "Sure. Let's get the whole building in this one.",
+          "ko": "네. 이번엔 건물 전체가 나오게 찍을게요."
+        },
+        "resume": null
+      }
+    },
+    "en-u20-d1": {
+      "2": {
+        "answer": {
+          "en": "How do I get there?",
+          "ko": "거기 어떻게 가나요?"
+        },
+        "response": {
+          "en": "Take the bus from the square. It runs all morning.",
+          "ko": "광장에서 버스를 타세요. 오전 내내 운행해요."
+        },
+        "resume": 4
+      }
+    },
+    "en-u21-d1": {
+      "1": {
+        "answer": {
+          "item": "e21.coffee"
+        },
+        "response": {
+          "en": "One coffee. Are you ready to order your meal?",
+          "ko": "커피 한 잔이요. 식사도 주문하시겠어요?"
+        },
+        "resume": 3,
+        "effect": "coffee"
+      },
+      "5": {
+        "answer": {
+          "en": "I'll have the salad instead.",
+          "ko": "대신 샐러드로 할게요."
+        },
+        "response": {
+          "en": "Would you like the dressing on the side?",
+          "ko": "드레싱을 따로 드릴까요?"
+        },
+        "resume": null,
+        "follow": [
+          {
+            "answer": {
+              "en": "Yes, on the side, please.",
+              "ko": "네, 따로 주세요."
+            },
+            "response": {
+              "en": "I'll bring it in a small bowl.",
+              "ko": "작은 그릇에 담아 올게요."
+            }
+          },
+          {
+            "answer": {
+              "en": "No dressing, please.",
+              "ko": "드레싱 빼 주세요."
+            },
+            "response": {
+              "en": "One salad without dressing.",
+              "ko": "드레싱 없는 샐러드 하나요."
+            }
+          }
+        ]
+      }
+    },
+    "en-u22-d1": {
+      "5": {
+        "answer": {
+          "en": "I'll think about it.",
+          "ko": "좀 생각해 볼게요."
+        },
+        "response": {
+          "en": "Take your time. I'll put the bag back here.",
+          "ko": "천천히 보세요. 가방은 여기에 둘게요."
+        },
+        "resume": null
+      }
+    },
+    "en-u23-d1": {
+      "2": {
+        "answer": {
+          "en": "How do I get to the park?",
+          "ko": "공원은 어떻게 가나요?"
+        },
+        "response": {
+          "en": "Turn right at the light and follow the river.",
+          "ko": "신호등에서 우회전해서 강을 따라가세요."
+        },
+        "resume": 4
+      }
+    },
+    "en-u24-d1": {
+      "3": {
+        "answer": {
+          "en": "To go, please.",
+          "ko": "포장해 주세요."
+        },
+        "response": {
+          "en": "I'll pack the cake in a box. Please wait by the counter.",
+          "ko": "케이크는 상자에 담을게요. 카운터 옆에서 기다려 주세요."
+        },
+        "resume": null,
+        "follow": [
+          {
+            "answer": {
+              "en": "I'll wait here.",
+              "ko": "여기서 기다릴게요."
+            },
+            "response": {
+              "en": "I'll call you when it's ready.",
+              "ko": "준비되면 불러 드릴게요."
+            }
+          },
+          {
+            "answer": {
+              "en": "Could I get a bag too?",
+              "ko": "봉투도 받을 수 있을까요?"
+            },
+            "response": {
+              "en": "Of course. I'll put everything in one bag.",
+              "ko": "물론이죠. 전부 한 봉투에 담아 드릴게요."
+            }
+          }
+        ],
+        "effect": "takeout"
+      }
+    },
+    "en-u25-d1": {
+      "3": {
+        "answer": {
+          "en": "No, I took the subway.",
+          "ko": "아니요, 지하철을 탔어요."
+        },
+        "response": {
+          "en": "Good call. The meeting just started.",
+          "ko": "잘했네요. 회의는 막 시작했어요."
+        },
+        "resume": 5
+      }
+    },
+    "en-u26-d1": {
+      "5": {
+        "answer": {
+          "en": "Let's get coffee near the station.",
+          "ko": "역 근처에서 커피 마시자."
+        },
+        "response": {
+          "en": "Great. I know a cafe by the exit.",
+          "ko": "좋아. 출구 옆에 아는 카페가 있어."
+        },
+        "resume": null
+      }
+    },
+    "en-u27-d1": {
+      "3": {
+        "answer": {
+          "en": "Let's go bowling if it rains.",
+          "ko": "비 오면 볼링 치러 가자."
+        },
+        "response": {
+          "en": "Good idea. There's a bowling alley nearby.",
+          "ko": "좋은 생각이야. 근처에 볼링장이 있어."
+        },
+        "resume": 5
+      }
+    },
+    "en-u28-d1": {
+      "5": {
+        "answer": {
+          "en": "I want to buy a new bike.",
+          "ko": "새 자전거를 사고 싶거든."
+        },
+        "response": {
+          "en": "We could ride to the park together!",
+          "ko": "같이 공원까지 자전거를 타면 되겠다!"
+        },
+        "resume": null
+      }
+    },
+    "en-u29-d1": {
+      "5": {
+        "answer": {
+          "en": "Would you like to try my cooking?",
+          "ko": "제가 만든 음식 드셔 보실래요?"
+        },
+        "response": {
+          "en": "I'd love to. I'll bring dessert.",
+          "ko": "좋아요. 디저트는 제가 가져올게요."
+        },
+        "resume": null
+      }
+    },
+    "en-u30-d1": {
+      "3": {
+        "answer": {
+          "en": "Can I hear announcements upstairs?",
+          "ko": "위층에서도 안내 방송이 들리나요?"
+        },
+        "response": {
+          "en": "Yes, we announce boarding in the food court too.",
+          "ko": "네, 푸드코트에도 탑승 안내가 나가요."
+        },
+        "resume": 5
+      }
+    },
+    "en-u31-d1": {
+      "4": {
+        "answer": {
+          "en": "Could you introduce me to Anna?",
+          "ko": "안나를 소개해 주실래요?"
+        },
+        "response": {
+          "en": "Of course. Let's wait until she finishes the song.",
+          "ko": "물론이죠. 곡이 끝날 때까지 기다리죠."
+        },
+        "resume": null
+      }
+    },
+    "en-u32-d1": {
+      "5": {
+        "answer": {
+          "en": "Do you like watches too?",
+          "ko": "너도 시계 좋아해?"
+        },
+        "response": {
+          "en": "I love them. I collect old watches.",
+          "ko": "정말 좋아해. 옛날 시계를 모으거든."
+        },
+        "resume": null
+      }
+    },
+    "en-u33-d1": {
+      "4": {
+        "answer": {
+          "en": "Is there a bus I can take now?",
+          "ko": "지금 탈 수 있는 버스가 있나요?"
+        },
+        "response": {
+          "en": "Yes, the early bus stops across the street.",
+          "ko": "네, 이른 버스가 길 건너편에 서요."
+        },
+        "resume": null
+      }
+    },
+    "en-u34-d1": {
+      "4": {
+        "answer": {
+          "en": "Would you like to open it now?",
+          "ko": "지금 열어 볼래?"
+        },
+        "response": {
+          "en": "Yes! Let's open it together.",
+          "ko": "응! 같이 열어 보자."
+        },
+        "resume": null
+      }
+    },
+    "en-u35-d1": {
+      "3": {
+        "answer": {
+          "en": "Why don't we drive there?",
+          "ko": "차로 가는 건 어때?"
+        },
+        "response": {
+          "en": "I'll drive. Can we leave early?",
+          "ko": "내가 운전할게. 일찍 출발할 수 있어?"
+        },
+        "resume": 5
+      }
+    },
+    "en-u36-d1": {
+      "5": {
+        "answer": {
+          "en": "No, I missed lunch.",
+          "ko": "아니, 점심을 못 먹었어."
+        },
+        "response": {
+          "en": "You must be hungry. Let's eat now.",
+          "ko": "배고프겠다. 지금 먹자."
+        },
+        "resume": null
+      }
+    },
+    "en-u37-d1": {
+      "3": {
+        "answer": {
+          "en": "We climbed a mountain.",
+          "ko": "산에 올랐어요."
+        },
+        "response": {
+          "en": "The view from the top must have been amazing.",
+          "ko": "정상에서 바라본 경치가 대단했겠네요."
+        },
+        "resume": 5
+      }
+    },
+    "en-u38-d1": {
+      "7": {
+        "answer": {
+          "en": "Would you like the address?",
+          "ko": "주소를 알려 드릴까요?"
+        },
+        "response": {
+          "en": "Yes, please. I'll try it this weekend.",
+          "ko": "네, 부탁해요. 주말에 가 볼게요."
+        },
+        "resume": null
+      }
+    },
+    "en-u39-d1": {
+      "5": {
+        "answer": {
+          "en": "Three people at eight, please.",
+          "ko": "세 명이고 8시요."
+        },
+        "response": {
+          "en": "A table for three at eight. Is that right?",
+          "ko": "8시에 세 분, 맞으세요?"
+        },
+        "resume": null,
+        "follow": [
+          {
+            "answer": {
+              "en": "Yes, that's right.",
+              "ko": "네, 맞아요."
+            },
+            "response": {
+              "en": "You're booked for three at eight.",
+              "ko": "8시에 세 분으로 예약됐어요."
+            },
+            "effect": "eight"
+          },
+          {
+            "answer": {
+              "en": "Actually, make it nine.",
+              "ko": "아니요, 9시로 바꿔 주세요."
+            },
+            "response": {
+              "en": "I've moved your table for three to nine.",
+              "ko": "세 분 예약을 9시로 변경했습니다."
+            },
+            "effect": "nine"
+          }
+        ]
+      }
+    },
+    "en-u40-d1": {
+      "7": {
+        "answer": {
+          "en": "Can we celebrate next week instead?",
+          "ko": "대신 다음 주에 축하할까요?"
+        },
+        "response": {
+          "en": "Sure. Let's pick a day next week.",
+          "ko": "좋아. 다음 주에 날을 잡자."
+        },
+        "resume": null
+      }
+    },
+    "en-u41-d1": {
+      "7": {
+        "answer": {
+          "en": "I'm going to stay home this summer.",
+          "ko": "이번 여름에는 집에 있을 거야."
+        },
+        "response": {
+          "en": "Then I'll come over and show you the photos.",
+          "ko": "그럼 내가 놀러 가서 사진 보여 줄게."
+        },
+        "resume": null
+      }
+    },
+    "en-u42-d1": {
+      "5": {
+        "answer": {
+          "en": "Which floor are you going to?",
+          "ko": "몇 층에 가세요?"
+        },
+        "response": {
+          "en": "The fifth floor, please. Thanks for asking.",
+          "ko": "5층 부탁해요. 물어봐 줘서 고마워요."
+        },
+        "resume": null
+      }
+    },
+    "en-u43-d1": {
+      "5": {
+        "answer": {
+          "en": "I'd rather go to Tokyo.",
+          "ko": "도쿄에 가는 게 더 좋아."
+        },
+        "response": {
+          "en": "Tokyo it is! Let's look at flights.",
+          "ko": "도쿄로 정하자! 항공편을 찾아보자."
+        },
+        "resume": null
+      }
+    },
+    "en-u44-d1": {
+      "3": {
+        "answer": {
+          "en": "They're by the door. Where's my bag?",
+          "ko": "신발은 문 옆에 있어. 내 가방은 어디 있지?"
+        },
+        "response": {
+          "en": "Your bag is on the sofa.",
+          "ko": "가방은 소파 위에 있어."
+        },
+        "resume": 5
+      }
+    },
+    "en-u45-d1": {
+      "3": {
+        "answer": {
+          "en": "Friday works for me.",
+          "ko": "금요일 괜찮아."
+        },
+        "response": {
+          "en": "Great, Friday it is. My phone is about to die.",
+          "ko": "좋아, 금요일로 하자. 휴대폰이 곧 꺼지겠어."
+        },
+        "resume": 5
+      }
+    },
+    "en-u46-d1": {
+      "4": {
+        "answer": {
+          "en": "I'm just visiting the neighborhood.",
+          "ko": "저는 이 동네에 잠깐 들렀어요."
+        },
+        "response": {
+          "en": "Enjoy your visit. The park nearby is lovely.",
+          "ko": "즐거운 시간 보내세요. 근처 공원이 예뻐요."
+        },
+        "resume": 6
+      }
+    },
+    "en-u47-d1": {
+      "2": {
+        "answer": {
+          "en": "I'm going on vacation.",
+          "ko": "휴가를 가요."
+        },
+        "response": {
+          "en": "Enjoy your break! What do you do for work?",
+          "ko": "잘 쉬고 오세요! 무슨 일 하세요?"
+        },
+        "resume": 4
+      },
+      "4": {
+        "answer": {
+          "en": "I work in a hospital.",
+          "ko": "병원에서 일해요."
+        },
+        "response": {
+          "en": "That sounds like important work.",
+          "ko": "중요한 일을 하시네요."
+        },
+        "resume": 6
+      }
+    },
+    "chi-d1": {
+      "3": {
+        "answer": {
+          "en": "I'm here for a conference.",
+          "ko": "학회에 참석하러 왔어요."
+        },
+        "response": {
+          "en": "Which conference are you attending?",
+          "ko": "어떤 학회에 참석하나요?"
+        },
+        "resume": 5
+      },
+      "7": {
+        "answer": {
+          "en": "I'm leaving on April ninth.",
+          "ko": "4월 9일에 출국해요."
+        },
+        "response": {
+          "en": "Where will you be staying until then?",
+          "ko": "그때까지 어디에 묵나요?"
+        },
+        "resume": 9
+      }
+    },
+    "chi-d2": {
+      "1": {
+        "answer": {
+          "en": "I have something to declare.",
+          "ko": "신고할 물건이 있어요."
+        },
+        "response": {
+          "en": "Please come over to this counter.",
+          "ko": "이쪽 창구로 와 주세요."
+        },
+        "resume": null
+      }
+    },
+    "chi-d3": {
+      "3": {
+        "answer": {
+          "en": "I'll keep my bag with me.",
+          "ko": "가방은 제가 가지고 탈게요."
+        },
+        "response": {
+          "en": "That's fine. We'll be there in about forty minutes.",
+          "ko": "좋습니다. 약 40분 후에 도착해요."
+        },
+        "resume": 5
+      },
+      "5": {
+        "answer": {
+          "en": "I'll pay in cash.",
+          "ko": "현금으로 낼게요."
+        },
+        "response": {
+          "en": "Cash is fine. Would you like a receipt?",
+          "ko": "현금도 됩니다. 영수증 드릴까요?"
+        },
+        "resume": null,
+        "follow": [
+          {
+            "answer": {
+              "en": "I need a receipt, please.",
+              "ko": "영수증 부탁해요."
+            },
+            "response": {
+              "en": "Here's your receipt. Have a great day.",
+              "ko": "영수증 여기 있어요. 좋은 하루 되세요."
+            }
+          },
+          {
+            "answer": {
+              "en": "No receipt, thanks.",
+              "ko": "영수증은 괜찮아요."
+            },
+            "response": {
+              "en": "All set. Enjoy Chicago!",
+              "ko": "다 됐습니다. 시카고에서 즐거운 시간 보내세요!"
+            }
+          }
+        ],
+        "effect": "cash"
+      }
+    },
+    "chi-d4": {
+      "7": {
+        "answer": {
+          "en": "Could I get a second key?",
+          "ko": "열쇠를 하나 더 받을 수 있을까요?"
+        },
+        "response": {
+          "en": "Here's a second key for your room.",
+          "ko": "객실 열쇠 하나 더 드릴게요."
+        },
+        "resume": 9,
+        "follow": [
+          {
+            "answer": {
+              "en": "Two keys are enough.",
+              "ko": "두 개면 충분해요."
+            },
+            "response": {
+              "en": "Both cards will open the room.",
+              "ko": "두 카드 모두 객실 문을 열 수 있어요."
+            },
+            "effect": "key"
+          },
+          {
+            "answer": {
+              "en": "Could I get one more?",
+              "ko": "한 개 더 받을 수 있나요?"
+            },
+            "response": {
+              "en": "Here you are. That's three keys in total.",
+              "ko": "여기요. 모두 세 개예요."
+            },
+            "effect": "extraKey"
+          }
+        ],
+        "effect": "key"
+      }
+    },
+    "chi-d5": {
+      "5": {
+        "answer": {
+          "en": "Can I book the tour online?",
+          "ko": "투어를 온라인으로 예약할 수 있나요?"
+        },
+        "response": {
+          "en": "Yes. Choose a departure time on the tour website.",
+          "ko": "네. 투어 웹사이트에서 출발 시간을 고르세요."
+        },
+        "resume": 7
+      }
+    },
+    "chi-d6": {
+      "2": {
+        "answer": {
+          "en": "Can I walk under it?",
+          "ko": "밑으로 걸어가도 되나요?"
+        },
+        "response": {
+          "en": "Yes, the reflection is great underneath. Where are you from?",
+          "ko": "네, 밑에서 보는 반사가 멋져요. 어디서 오셨어요?"
+        },
+        "resume": 4
+      }
+    },
+    "chi-d7": {
+      "3": {
+        "answer": {
+          "en": "No onions, please.",
+          "ko": "양파는 빼 주세요."
+        },
+        "response": {
+          "en": "Three hot dogs without onions. That's fifteen dollars.",
+          "ko": "양파 뺀 핫도그 세 개요. 15달러입니다."
+        },
+        "resume": 5,
+        "effect": "onions"
+      },
+      "5": {
+        "answer": {
+          "en": "Can I pay by card?",
+          "ko": "카드로 결제할 수 있나요?"
+        },
+        "response": {
+          "en": "Sure. Tap your card right here. Enjoy!",
+          "ko": "네. 여기에 카드를 대세요. 맛있게 드세요!"
+        },
+        "resume": null,
+        "effect": "card"
+      }
+    },
+    "chi-d8": {
+      "5": {
+        "answer": {
+          "en": "Can we sit inside?",
+          "ko": "안에 앉아도 되나요?"
+        },
+        "response": {
+          "en": "Yes, the lower deck has indoor seating.",
+          "ko": "네, 아래층 갑판에 실내 좌석이 있어요."
+        },
+        "resume": 7,
+        "effect": "inside"
+      }
+    },
+    "chi-d9": {
+      "3": {
+        "answer": {
+          "en": "Where is the entrance?",
+          "ko": "입구는 어디예요?"
+        },
+        "response": {
+          "en": "Look for the Skydeck signs at street level.",
+          "ko": "거리에서 스카이덱 표지판을 찾아보세요."
+        },
+        "resume": 5
+      }
+    },
+    "chi-d10": {
+      "3": {
+        "answer": {
+          "en": "Can you look up my name?",
+          "ko": "이름으로 확인해 주시겠어요?"
+        },
+        "response": {
+          "en": "I found your registration. Here's your badge.",
+          "ko": "등록을 확인했어요. 배지 받으세요."
+        },
+        "resume": 5
+      }
+    },
+    "chi-d11": {
+      "5": {
+        "answer": {
+          "en": "Could I get a brochure?",
+          "ko": "안내 책자를 받을 수 있을까요?"
+        },
+        "response": {
+          "en": "Would you prefer a digital or a paper copy?",
+          "ko": "전자 자료와 인쇄본 중 어느 쪽을 원하세요?"
+        },
+        "resume": null,
+        "follow": [
+          {
+            "answer": {
+              "en": "The digital one, please.",
+              "ko": "전자 자료로 주세요."
+            },
+            "response": {
+              "en": "You can download it using this code.",
+              "ko": "이 코드로 내려받으실 수 있어요."
+            }
+          },
+          {
+            "answer": {
+              "en": "A paper copy, please.",
+              "ko": "인쇄본으로 주세요."
+            },
+            "response": {
+              "en": "Here's a copy for you.",
+              "ko": "여기 한 부 드립니다."
+            }
+          }
+        ]
+      }
+    },
+    "chi-d12": {
+      "6": {
+        "answer": {
+          "en": "Can we meet again tomorrow?",
+          "ko": "내일 다시 만날 수 있을까요?"
+        },
+        "response": {
+          "en": "Sure. I'll be at this booth in the morning.",
+          "ko": "물론이죠. 오전에 이 부스에 있을게요."
+        },
+        "resume": null
+      }
+    },
+    "chi-d13": {
+      "4": {
+        "answer": {
+          "en": "What was the biggest challenge?",
+          "ko": "가장 어려웠던 점은 뭐였나요?"
+        },
+        "response": {
+          "en": "Staff training took the most effort.",
+          "ko": "직원 교육에 가장 많은 노력이 들었어요."
+        },
+        "resume": 6
+      }
+    },
+    "chi-d14": {
+      "3": {
+        "answer": {
+          "en": "I liked the panel discussion best.",
+          "ko": "패널 토론이 제일 좋았어요."
+        },
+        "response": {
+          "en": "The questions were excellent. Any plans tonight?",
+          "ko": "질문들이 훌륭했죠. 오늘 저녁에 계획 있나요?"
+        },
+        "resume": 5
+      }
+    },
+    "chi-d15": {
+      "3": {
+        "answer": {
+          "en": "Can we skip the Ledge?",
+          "ko": "레지는 건너뛰어도 되나요?"
+        },
+        "response": {
+          "en": "Yes, you can go straight to the main viewing area.",
+          "ko": "네, 바로 일반 전망대로 가시면 돼요."
+        },
+        "resume": null
+      }
+    },
+    "chi-d16": {
+      "1": {
+        "answer": {
+          "en": "I'd rather stay here.",
+          "ko": "여기 있을래요."
+        },
+        "response": {
+          "en": "Of course. I can take your photo from here.",
+          "ko": "물론이죠. 여기서 사진을 찍어 드릴게요."
+        },
+        "resume": null
+      }
+    },
+    "chi-d17": {
+      "3": {
+        "answer": {
+          "en": "No, just a carry-on.",
+          "ko": "아니요, 기내 가방만 있어요."
+        },
+        "response": {
+          "en": "No checked bags. Would you like a window or an aisle seat?",
+          "ko": "위탁 수하물은 없군요. 창가와 통로 중 어디로 드릴까요?"
+        },
+        "resume": 5
+      },
+      "5": {
+        "answer": {
+          "item": "e21.window"
+        },
+        "response": {
+          "en": "Here's your boarding pass. You've got a window seat.",
+          "ko": "탑승권입니다. 창가 자리로 배정했어요."
+        },
+        "resume": null,
+        "follow": [
+          {
+            "answer": {
+              "en": "Thank you.",
+              "ko": "고맙습니다."
+            },
+            "response": {
+              "en": "Enjoy your flight.",
+              "ko": "즐거운 비행 되세요."
+            },
+            "effect": "window"
+          },
+          {
+            "answer": {
+              "en": "Can I change to an aisle seat?",
+              "ko": "통로 쪽으로 바꿀 수 있나요?"
+            },
+            "response": {
+              "en": "I've switched you to an aisle seat. Here's the new pass.",
+              "ko": "통로 쪽으로 바꿨어요. 새 탑승권입니다."
+            },
+            "effect": "aisle"
+          }
+        ],
+        "effect": "window"
+      }
+    },
+    "chi-d18": {
+      "3": {
+        "answer": {
+          "en": "Could I have another bin, please?",
+          "ko": "바구니를 하나 더 받을 수 있나요?"
+        },
+        "response": {
+          "en": "Of course. There's an empty one here.",
+          "ko": "물론이죠. 여기 빈 게 있어요."
+        },
+        "resume": 5
+      }
+    }
+  },
+  "closings": {
+    "en-u18-d1": {
+      "en": "Great. Let's pick something to share.",
+      "ko": "좋아. 같이 먹을 걸 골라 보자."
+    },
+    "en-u25-d1": {
+      "en": "Come in. We saved you a seat.",
+      "ko": "들어오세요. 자리를 맡아 뒀어요."
+    },
+    "en-u40-d1": {
+      "en": "I'll send you the details tonight.",
+      "ko": "오늘 저녁에 자세히 알려 줄게."
+    },
+    "en-u41-d1": {
+      "en": "Have a great time in Japan!",
+      "ko": "일본에서 즐거운 시간 보내!"
+    },
+    "chi-d4": {
+      "en": "You're welcome. Enjoy your stay!",
+      "ko": "천만에요. 편히 지내세요!"
+    },
+    "chi-d5": {
+      "en": "My pleasure. Enjoy your day downtown!",
+      "ko": "별말씀을요. 시내에서 즐거운 시간 보내세요!"
+    },
+    "chi-d8": {
+      "en": "You're all set. Enjoy the cruise!",
+      "ko": "준비 다 됐어요. 유람선 여행 즐기세요!"
+    },
+    "chi-d10": {
+      "en": "You too. Enjoy the conference!",
+      "ko": "손님도요. 학회 즐기세요!"
+    },
+    "chi-d12": {
+      "en": "Great. I'll look out for your email.",
+      "ko": "좋아요. 메일 기다릴게요."
+    },
+    "chi-d13": {
+      "en": "I'm glad it helped. Thanks for your question.",
+      "ko": "도움이 됐다니 기쁘네요. 질문 감사합니다."
+    },
+    "chi-d15": {
+      "en": "Take your time and enjoy the view.",
+      "ko": "천천히 경치를 즐기세요."
+    },
+    "chi-d16": {
+      "en": "Here you go. The photo turned out great.",
+      "ko": "여기요. 사진이 잘 나왔어요."
+    },
+    "chi-d18": {
+      "en": "Thank you. Have a good flight.",
+      "ko": "감사합니다. 편안한 비행 되세요."
+    }
+  }
+}

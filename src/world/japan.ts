@@ -1,3 +1,4 @@
+import { addEntrance } from './entrance';
 import { napeSheet } from './nape';
 import { frameStyle } from './spectacles';
 import { profileSheet } from './actorProfile';
@@ -12,7 +13,7 @@ import type { Place } from './place';
 import type { Chapter } from '../trip';
 
 // A returning character may have a different close-up at home, on campus or at work.
-const figures = [
+export const figures = [
   0,1,2,3,4,5, 6,7,8,9,10,11, 12,13,14,15,16,17, 18,5,19,20,21,22,
   23,24,25,26,27,28, 29,21,28,30,15,31, 32,33,34,35,35,26, 9,36,37,38,39,40,
   35,26,41,34,35,42, 35,43,44,34,28,45, 44,36,46,35,33,47,
@@ -23,10 +24,6 @@ const cuts = [
   [0,247,504,748,1015,1275,1536,995], [0,266,499,754,1003,1265,1536,995],
   [0,263,515,780,1014,1274,1536,988], [0,279,518,788,1023,1276,1536,995],
 ];
-
-export function portraitUrl(id:number) {
-  return './japan/scene'+Math.floor(id/6)+'.webp';
-}
 
 export function photoCast(light?: (material:THREE.Material)=>void,atlasUrl='./japan/sushi-cast.webp',sun=new THREE.Vector3(-.88,1.24,.52)) {
   const maps = new Map<number,THREE.MeshLambertMaterial>();
@@ -170,9 +167,9 @@ export function photoCast(light?: (material:THREE.Material)=>void,atlasUrl='./ja
     root.add(base);
     return {
       root, ready,
-      update(dt:number,speed:number,bearing?:number,distance?:number,guide?:boolean) {
+      update(dt:number,speed:number,bearing?:number,distance?:number,guide?:boolean,motion?:import('../dialogue').SpeakerMotion) {
         root.rotation.x=0;
-        base.rotation.z=animate?.(dt,speed,bearing,distance,guide) ?? 0;
+        base.rotation.z=animate?.(dt,speed,bearing,distance,guide,motion) ?? 0;
       },
       gesture(t:number) { root.rotation.x = .012*Math.sin(3*t); },
     };
@@ -182,8 +179,8 @@ export function photoCast(light?: (material:THREE.Material)=>void,atlasUrl='./ja
 export type PhotoActor = ReturnType<ReturnType<typeof photoCast>>;
 
 // Street, garden and campus scenes begin outdoors.
-export const doors: Record<string,number> = {
-  福岡空港:0, 空港:0, レンタカー:4, お寿司屋さん:1, '海辺の 食堂':3,
+const doors: Record<string,number> = {
+  福岡空港:0, 空港:0, お寿司屋さん:1, '海辺の 食堂':3,
   居酒屋:2, 喫茶店:3, まんぷく食堂:2, 会社:4, 友達の家:1, 同僚の家:1,
   'ホテル みどり':5, みどりクリニック:4, みどり商事:4, みどり市役所:0,
 };
@@ -201,32 +198,28 @@ function encloseRoom(place: Place, door: number) {
   };
   panel(width,.1,depth,x,ceiling,z,0xeee5d6);
   for(const edge of [x1-.5,x2+.5]) panel(.14,ceiling,depth,edge,ceiling/2,z,0xf2ebdc);
-  panel(width,ceiling,.14,x,ceiling/2,z2+.5,0xf2ebdc);
+
   panel(width,.65,.14,x,ceiling-.325,z1-.5,0xe4d4bf);
   for(let offset=-depth/2+1;offset<depth/2;offset+=2.2) {
     panel(width,.12,.12,x,ceiling-.1,z+offset,door===4 ? 0xbdbdbd : 0x6c432f);
   }
-  const map = new THREE.TextureLoader().load('./japan/door0.webp');
-  map.colorSpace=THREE.SRGBColorSpace;
-  map.repeat.set(.326,.49);
-  map.offset.set(door%3/3+.004,door<3 ? .505 : .005);
-  const exit = new THREE.Mesh(new THREE.PlaneGeometry(2.45,2.45),new THREE.MeshBasicMaterial({map,toneMapped:false}));
-  exit.material.userData.japan = true;
-  exit.position.set(place.exit.x,1.225,z2+.09);
-  exit.rotation.y=Math.PI;
-  place.exitDoor = exit;
-  place.root.add(exit);
 }
 
 // Keep the original landmarks, paths, animated props and collision surfaces.
 // Tile by physical size instead of stretching a single photo across a large floor.
-export function prepareJapan(place:Place,chapter:Chapter) {
+const sharedRooms: Record<string,string> = {
+  'Harbor Hotel':'ホテル みどり', 'Harbor Coffee':'喫茶店', '카페 나무그늘':'喫茶店',
+  '한솥 식당':'まんぷく食堂', 'Maple Diner':'まんぷく食堂', '해외영업팀 사무실':'会社',
+  '우리 집':'友達の家', '친구 집':'同僚の家',
+};
+
+export function prepareWalk(place:Place,chapter:Chapter,inside=false) {
   place.firstPerson = true;
   const first = place.spots[chapter.npcs[0].id];
   place.start.facing = Math.atan2(place.start.x-first.x,place.start.z-first.z);
-  const placeName = chapter.local;
-  const exterior=doors[placeName]===undefined || placeName==='レンタカー' ? exteriorFinish(placeName) : null;
-  if (doors[placeName] !== undefined && !/空港|レンタカー/.test(placeName)) {
+  const placeName = sharedRooms[chapter.local] ?? chapter.local;
+  const exterior=doors[placeName]===undefined ? exteriorFinish(placeName) : null;
+  if (doors[placeName] !== undefined && !/空港/.test(placeName)) {
     encloseRoom(place,doors[placeName]);
   }
   const office = /会社|オフィス|面接|取引先/.test(placeName);
@@ -293,12 +286,10 @@ export function prepareJapan(place:Place,chapter:Chapter) {
     obj.material = material;
   });
   dressLocation(place, placeName);
-  if (doors[placeName] !== undefined && !/空港|レンタカー|海辺/.test(placeName)) {
+  if (doors[placeName] !== undefined && !/空港|海辺/.test(placeName)) {
     place.roomLight = fitRoom(place, wood);
   }
-  for(const n of chapter.npcs) {
-    if(n.portrait!==undefined) new Image().src = portraitUrl(n.portrait);
-  }
+  addEntrance(place, chapter, doors[placeName], inside);
 }
 
 // Cache soft contact shadows for the static furniture in world coordinates.

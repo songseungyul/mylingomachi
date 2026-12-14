@@ -1,0 +1,17 @@
+MylingoMachi synthetic speech
+
+English
+Generated locally using Piper and the en_US-libritts_r-medium voice, speakers 6701 and 3922.
+https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/libritts_r/medium
+Based on LibriTTS-R, Kohei Tanaka et al., https://www.openslr.org/141/
+Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+New lesson audio was synthesized with modified pacing and converted to mono MP3.
+No model or training recordings are included.
+
+Japanese
+Generated locally with Open JTalk and HTS Voice "Mei" by the MMDAgent Project Team.
+Copyright 2009-2013 Nagoya Institute of Technology, Department of Computer Science
+http://www.mmdagent.jp/
+Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/
+New lesson audio was synthesized with modified pitch and speed and converted to mono MP3.
+No endorsement by the authors is implied.

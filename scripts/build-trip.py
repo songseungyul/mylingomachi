@@ -30,6 +30,23 @@ TRIP = ROOT / "content" / "trip" / "ja.json"
 
 
 def main() -> int:
+    branches = ROOT / "content" / "branches" / "ja.json"
+
+    def fill_branches(value):
+        if isinstance(value, list):
+            for node in value:
+                fill_branches(node)
+        elif isinstance(value, dict):
+            if "kana" in value:
+                fill_text(value, force=True)
+            else:
+                for node in value.values():
+                    fill_branches(node)
+
+    routes = json.loads(branches.read_text(encoding="utf-8"))
+    fill_branches(routes)
+    branches.write_text(json.dumps(routes, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     before = TRIP.read_text(encoding="utf-8")
     unit = json.loads(before)
 

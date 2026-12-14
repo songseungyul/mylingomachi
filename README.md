@@ -21,14 +21,19 @@
 - 사장님의 얼굴 영상과 일본어 대사는 로컬 파일로 재생합니다. 자동 음성 인식은 브라우저 설정에 따라 외부 서비스를 이용할 수 있습니다.
 - 개발 서버 실행 후 `node scripts/e2e/yatai.mjs http://localhost:5173/`로 테스트합니다. `--mobile`은 휴대폰 화면을, `--sound`는 실제 대사 파일 재생을 확인합니다. 테스트의 마이크 입력은 모의 값입니다.
 
-## 일본어 1인칭 조작과 대화
+## 일본어와 영어 코스의 1인칭 조작과 대화
 
-후쿠오카 가족여행 10곳과 일본 생활 26곳에서 같은 조작을 사용합니다.
+후쿠오카 가족여행 10곳, 일본 생활 26곳, 시카고 출장 9곳, 영어 섹션 23곳에서 같은 조작을 사용합니다.
 
-- 실내 입구에서 문을 누르거나 E를 누르면 문이 열립니다. 거리와 공원은 바로 걸을 수 있습니다.
+- 미닫이문을 누르거나 E를 누르면 문 앞으로 이동해 문을 엽니다. W로 걸어 들어가거나 E를 한 번 더 눌러 첫 대화 상대에게 갑니다. 거리와 공원은 바로 걸을 수 있습니다.
 - WASD 또는 바닥을 눌러 이동하고, ← → 또는 드래그로 방향을 바꿉니다. R이나 ‘뒤돌기’ 버튼으로 뒤를 봅니다.
-- 사람을 누르거나 가까이서 상대를 보고 E를 누르면 대화합니다. ‘할 일’에서 원하는 회화를 고르면 해당 상대에게 이동합니다. 앱에서 특정 회화로 연결하면 입장 화면을 건너뜁니다.
-- 대면 회화에는 실사풍 사진을, 전화 회화에는 통화 화면을 표시합니다. 대사에 맞춰 나타나는 소품은 눌러 확인할 수 있습니다. 기존 대본과 브라우저 음성 기능을 사용하며 별도 생성형 AI 서비스는 필요 없습니다.
+- 사람을 누르거나 가까이서 상대를 보고 E를 누르면 대화합니다. 상대가 먼저 말을 거는 장면에서는 처음에 정면으로 걸어가도 대화가 시작됩니다. ‘할 일’에서 원하는 회화를 고르면 해당 상대에게 이동합니다. 앱에서 특정 회화로 연결하면 입구를 건너뜁니다.
+- 대화 중에도 3D 장면이 이어집니다. 상단에서 한글 자막을 끄거나 대화 기록을 열어 다시 들을 수 있습니다. 소품은 눌러서 살펴보세요.
+- 일본어 인물 48명과 영어권 인물 16명을 사용합니다. 대화 중에는 인물별 얼굴의 3D 좌표를 사용해 고개, 눈꺼풀, 턱과 입술을 실시간으로 움직입니다. 전화는 영상 통화로 열립니다.
+- 상대방 대사는 프로젝트에 저장한 합성 음성을 재생합니다. 일본어 427개, 영어 361개 파일에 발음별 시작 시각과 25ms 단위의 소리 크기가 들어 있는 시간표를 연결했습니다. 다시 듣기와 느린 재생도 오디오의 재생 위치에 맞춥니다. 입 모양은 몇 가지 대표 형태를 섞어 근사합니다.
+- 해당 파일이 없으면 브라우저 음성 합성으로 읽습니다. 이때만 일본어 가나와 영어 CMUdict 발음 사전, 브라우저가 알려 주는 단어 경계를 기준으로 발음 시간을 추정합니다.
+- 68개 장소의 회화 157편에 선택에 따라 상대의 다음 말이나 결말이 달라지는 분기 181개가 있습니다. 그중 18개에서는 다시 질문을 받습니다. 표시된 두 답변 중 하나를 말하거나 보기에서 고르세요. ‘또는’ 버튼으로 다른 답변의 발음과 뜻을 확인할 수 있습니다. 주소 끝에 `&practice=1`을 붙이면 원래 순서로 연습합니다.
+- 바닷가 식당에서는 같은 방문 중에 주문을 마치고 계산하면 덮밥 수량과 커피 선택이 금액에 반영됩니다. 커피는 회화 연습용으로 330엔을 책정했습니다.
 - `npm run dev` 실행 후 `node scripts/e2e/japan.mjs http://127.0.0.1:5173/`로 경로와 대표 장면을 확인할 수 있습니다. 개발 서버 포트에 맞춰 주소를 변경하세요.
 
 ## 후쿠오카 가족여행 (일본어)
@@ -95,6 +100,8 @@ Mylingo 영어 과정의 섹션마다 여행 하나. Mylingo 회화 속 "나"(�
 
 ## 공통
 
+첫 클릭이나 키 입력 후 장소에 맞는 환경음이 재생됩니다. 문을 열고 안으로 들어가면 거리 소리에서 실내 소리로 전환됩니다. 대화 중에는 음량이 낮아지고 마이크가 켜지면 한 번 더 낮아집니다. 화면의 환경음 버튼으로 끄거나 다시 켤 수 있으며 선택은 브라우저에 저장됩니다. 텐진의 밤은 기존의 빗소리와 주방 효과음을 유지합니다. 그 외 장소에서는 [현장 녹음 16종](public/ambience/CREDITS.txt)을 조합합니다.
+
 - 조작: 방향키·WASD, 또는 바닥·사람을 누르면 길을 찾아 걸어감. 사람 가까이에서 Space·E·"말 걸기"
 - 📋 할 일 목록의 항목을 누르면 그 사람에게 걸어감
 - 회화: 상대 말은 음성 + 한글 발음 + 일본어 + 뜻. 내 차례에는 **🎤를 누르고 말하면** 음성 인식으로 확인(Mylingo 앱과 같은 채점 규칙). 세 번 틀리거나 마이크를 못 쓰면 4지선다로 고르기
@@ -122,7 +129,14 @@ npm run build        # dist/ 에 정적 사이트 (GitHub Pages 등은 https라 
 vendor/mylingo/            Mylingo 저장소 (git submodule, 읽기 전용으로 사용)
 content/trip/ja.json       후쿠오카 여행 전용 회화 (공항·렌터카·숙소·식당·유후인·골프장·타워·이자카야). Mylingo 일본어 형식
 content/trip/en.json       시카고 출장 전용 회화 (입국·호텔·관광·학회·출국). Mylingo 영어 형식
-scripts/build-trip.py      ja.json의 한글 발음·TTS를 Mylingo 도구로 채우고 검사
+content/branches/          일본어·영어 회화별 대체 답변, 상대 대사, 후속 질문과 마무리
+public/films/              카페 직원 및 초밥집 점원의 발화와 경청 영상
+src/films.json             배역과 대사 음성 키별 영상 목록 및 크기
+scripts/render-films.py    기존 인물과 대사 음성으로 영상을 만드는 오프라인 도구
+public/cast/               일본어 및 영어 인물의 텍스처와 얼굴별 3D 좌표
+scripts/face-rig.py        인물별 3D 좌표 재생성 (필요한 Python 패키지는 파일 상단 참조)
+scripts/pronunciations.py  영어 콘텐츠 변경 후 발음 사전 갱신 (Python cmudict, public/cmudict-license.txt)
+scripts/build-trip.py      여행 및 분기 일본어의 한글 발음·TTS를 Mylingo 도구로 채우고 검사
 scripts/check-trip-en.py   en.json을 Mylingo의 영어 검사 도구로 검사
 scripts/sync-content.mjs   Mylingo + 여행 회화 → public/content/{ja,en}.json (자동 생성, git 제외)
 ```
@@ -149,7 +163,7 @@ scripts/sync-content.mjs   Mylingo + 여행 회화 → public/content/{ja,en}.js
 | `src/world/places/english/airplane.ts` | 영어 섹션 4의 비행기 안(통로와 3-3 좌석) |
 | `src/dialogue.ts` | 회화 창: 상대 대사 → 내 차례(마이크로 말하기 / 고르기) → 결과 |
 | `src/listen.ts`, `src/match.ts` | 음성 인식과 채점(일본어: Mylingo `speech_match.dart` + 숫자·Wi-Fi 표기, 영어: `english_speech_match.dart`와 같은 규칙) |
-| `src/speech.ts` | 일본어·영어 TTS (사람마다 목소리 높이 다르게) |
+| `src/speech.ts` | 상대 대사 재생과 브라우저 음성 합성 |
 | `src/main.ts` | 시작 화면, 장소 이동, 할 일, 설정, 여행 완료 |
 
 ## 확인 (브라우저 자동 점검)
@@ -162,9 +176,39 @@ npm run e2e -- http://localhost:5173/ --trip life1      # 일본 생활 섹션 1
 npm run e2e -- http://localhost:5173/ --trip eng1       # 영어 섹션 1 (eng1~eng4): 모든 사람과 모든 회화
 npm run e2e:mobile                                      # 같은 확인을 폰 화면·터치로 (--trip chicago, --trip life3 도 됨)
 npm run e2e:link -- http://localhost:5173/              # Mylingo 앱이 여는 링크(?trip=lifeN·engN&dialogue=…)로 그 회화가 열리는지
+npm run e2e:ambience -- http://localhost:5173/         # 장소별 환경음과 대화, 마이크, 음소거 전환 검사
+npm run e2e:films -- http://localhost:5173/            # 카페와 초밥집에서 대화, 경청, 천천히 반복 듣기와 종료 검사
+npm run e2e:cast -- http://localhost:5173/             # 모의 음성으로 분기 진행, 인물 64명의 입 모양 및 음성 시점 검사
+npm run render:cast                                    # 일본어 텍스처 재생성 (Chrome 필요). 이후 python scripts/face-rig.py ja 실행
 npm run shots -- http://localhost:5173/                 # 장소 스크린샷 (e2e-out/), --trip chicago --only 2,3 --pc (번역 안 된 간판이 있으면 실패)
 ```
 
 ## 기술
 
-Vite 8 + TypeScript + Three.js. 기존 3D 장소에 일본어 코스용 실사풍 인물, 재질, 소품 이미지(public/japan)를 결합합니다. 텐진의 밤은 별도 영상과 오디오를 사용합니다.
+Vite 8 + TypeScript + Three.js. 일본어와 영어 코스의 3D 장소에 실사풍 3D 인물, 재질, 소품 이미지를 결합합니다. 내 문장 듣기는 브라우저 음성 합성으로 읽습니다. 텐진의 밤은 기존의 별도 영상과 오디오를 사용합니다.
+
+
+### 영어 카페 직원과 일본 초밥집 점원의 영상
+
+영어 1의 Harbor Coffee 직원(`en9`, `en-u02-d1`)과 후쿠오카 초밥집 점원(`ja5`, `trip-d10`)은 분기 대사를 포함해 각각 6개와 15개의 음성 포함 MP4를 사용합니다. 각 배역의 `listen.mp4`는 답을 기다리는 동안 소리 없이 반복됩니다. 원래 인물 이미지와 합성 음성을 입력으로 만든 AI 영상입니다. 현장 환경음은 별도로 재생합니다.
+
+초밥집 점원은 매장과 대화 화면에서 같은 전용 인물 이미지(`public/cast/sushi-staff.webp`)를 사용합니다. 귀와 턱선이 잘리지 않도록 이 이미지를 영상 제작에 직접 사용하고, 재생 중에는 3D 얼굴에 고개 움직임을 추가하지 않습니다. 이미지를 교체하면 `python scripts/face-rig.py sushi-staff`로 얼굴 좌표도 다시 추출하고 `src/films.json`의 크기와 얼굴 위치를 확인하세요.
+
+재생 속도를 바꿀 때도 영상과 음성은 같은 재생 위치를 사용합니다. 영상 디코딩이 안 되거나 대사가 변경되면 기존 MP3와 얼굴 애니메이션으로 전환합니다. 대사 문구가 그대로인 상태에서 발음이나 녹음을 바꿀 경우 영상도 다시 만드세요. 얼굴의 움직임은 음성을 분석해 생성하며 중간 프레임은 양방향 광학 흐름으로 보간해 초당 25장으로 저장합니다. 경청 영상은 고개가 움직이고 눈이 감기는 시점을 정한 뒤 같은 방식으로 만듭니다.
+
+오프라인 재생성은 다음 절차를 따릅니다. 앱을 실행할 때는 이 도구가 필요 없습니다.
+
+1. Python 3.12 환경에 NumPy, SciPy, PyTorch, OpenCV, ONNX Runtime을 설치하고 FFmpeg를 경로에 추가합니다.
+2. [Ditto 소스](https://github.com/antgroup/ditto-talkinghead/tree/c3e47eee2e626500017a0556b470d6d4182f85e8)를 `e2e-out/ditto`에 둡니다. [모델 저장소](https://huggingface.co/digital-avatar/ditto-talkinghead/tree/main)에서 `ditto_cfg/v0.4_hubert_cfg_trt.pkl`과 `ditto_onnx`의 appearance_extractor, motion_extractor, hubert, lmdm_v0.4_hubert, stitch_network, warp_network_ori, decoder ONNX 파일을 원래 폴더 구조대로 `e2e-out/neural`에 둡니다.
+3. 예를 들어 `python scripts/render-films.py en9 en1-2484e49c --output e2e-out/review`로 한 대사를 다시 만들 수 있습니다. 대사 키를 생략하면 해당 인물의 전체 분량을 생성합니다. 출력 경로의 기존 파일은 보존합니다. 이 스크립트는 CPU에서도 작동하도록 구성되어 오래 걸릴 수 있습니다.
+4. 결과를 확인한 다음 `public/films/<배역>/`에 반영합니다. `npm run e2e:cast`로 두 장면의 기본 대사, 분기 응답과 영상 재생 시간을 확인합니다.
+
+### 대사 음성 재생성
+
+실행과 빌드에는 별도 음성 도구가 필요 없습니다. 상대 대사를 바꾼 경우에만 아래 순서로 다시 만듭니다. 영어는 Piper의 LibriTTS-R 두 음성, 일본어는 Open JTalk의 Mei를 두 가지 음높이로 사용합니다. 출처와 이용 조건은 [음성 크레딧](public/voice/CREDITS.txt)에 있습니다.
+
+1. 개발 서버를 켠 후 `node scripts/voice-lines.mjs`를 실행해 `e2e-out/lines.json`을 만듭니다.
+2. 별도 Python 환경에 numpy, lameenc, pyopenjtalk-plus 0.4.1.post10, piper-tts 1.4.2, onnx 1.17, onnxruntime을 설치합니다.
+3. 일본어는 pyopenjtalk-plus 소스에 포함된 `lib/hts_engine_API/src`의 include와 lib/*.c를 사용해 `scripts/hts-frames.c`를 컴파일합니다. Windows에서는 winmm을 링크합니다. 실행 파일을 `e2e-out/hts-frames.exe`에 놓고 `python scripts/render-voice.py ja`를 실행합니다.
+4. 영어는 [Piper 모델과 설정](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/libritts_r/medium)을 `e2e-out/en.onnx`, `e2e-out/en.onnx.json`으로 저장하고 `python scripts/render-voice.py en`을 실행합니다.
+5. `npm run e2e:cast`로 회화에 쓰인 모든 음성의 재생과 시간표를 검사합니다.

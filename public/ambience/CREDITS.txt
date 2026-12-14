@@ -1,0 +1,51 @@
+Local ambience recordings from Freesound. All sound sources released under CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+Edited into continuous stereo loops, filtered and loudness-normalized for dialogue.
+
+airport.mp3 — Freesound - Airport Ambience by AugustSandberg
+https://freesound.org/people/AugustSandberg/sounds/677579/
+
+birds.mp3 — Freesound - 140614_LpzPark_Center_R.wav by blaukreuz
+https://freesound.org/people/blaukreuz/sounds/240927/
+
+boat.mp3 — Freesound - River boat with outboard engine (bow breaking through water) by nomadas
+https://freesound.org/people/nomadas/sounds/690162/
+
+cafe.mp3 — Freesound - Coffee Shop Ambience , Northtown Coffee, Arcata, CA by CVLTIV8R
+https://freesound.org/people/CVLTIV8R/sounds/813868/
+
+diner.mp3 — Freesound - NYC-diner-2-ambience-ambiance-by-EDLUNDART.wav by edlundart
+https://freesound.org/people/edlundart/sounds/515719/
+
+hall.mp3 — Freesound - Generic Interior Walla by brunoboselli
+https://freesound.org/people/brunoboselli/sounds/757318/
+
+home.mp3 — Freesound - Room Tone, Kitchen, City Appartment by Kinoton
+https://freesound.org/people/Kinoton/sounds/671279/
+
+kitchen.mp3 — Freesound - Restaurant interior near the kitchen with frying blow, cuterly plates, few clients by felix.blume
+https://freesound.org/people/felix.blume/sounds/710533/
+
+office.mp3 — Freesound - small_office.wav by fbtz
+https://freesound.org/people/fbtz/sounds/237612/
+
+plane.mp3 — Freesound - Airplane Ambiance (Airliner) by RyanKingArt
+https://freesound.org/people/RyanKingArt/sounds/702132/
+
+rain.mp3 — Freesound - Heavy Rain Indoors - Window closed by cinnxi
+https://freesound.org/people/cinnxi/sounds/854720/
+
+shop.mp3 — Freesound - Supermarket Ambience by HECKFRICKER
+https://freesound.org/people/HECKFRICKER/sounds/656450/
+
+station.mp3 — Freesound - UENO TRAIN STATION - Ueno, Japan.aif by muse88
+https://freesound.org/people/muse88/sounds/490525/
+
+street.mp3 — Freesound - City street with traffic and people passing by by joao44
+https://freesound.org/people/joao44/sounds/841502/
+
+tokyo.mp3 — Freesound - TokyoStreetAtNight_120.wav by markystar
+https://freesound.org/people/markystar/sounds/42195/
+
+waves.mp3 — Freesound - Gentle Waves - Quiet Beach by amholma
+https://freesound.org/people/amholma/sounds/376795/

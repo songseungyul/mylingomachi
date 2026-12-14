@@ -73,6 +73,18 @@ function toItem(raw: RawText, id: string): Item {
   return { ...base, text: (raw.ja ?? '').replace(/\s+/g, ''), tts: raw.tts ?? '', pron: raw.pron ?? '' };
 }
 
+type Phrase = RawText & { item?: string };
+interface Exchange { answer: Phrase; response: Phrase; effect?: string }
+export interface Branch extends Exchange {
+  resume: number | null;
+  follow?: [Exchange, Exchange];
+}
+interface Scenarios {
+  routes: Record<string, Record<number, Branch>>;
+  bills?: Record<string, Phrase>;
+  closings?: Record<string, Phrase>;
+}
+
 export class Course {
   readonly itemById = new Map<string, Item>();
   readonly dialogueById = new Map<string, { unit: Unit; dialogue: Dialogue }>();
@@ -80,11 +92,19 @@ export class Course {
   constructor(
     readonly lang: Lang,
     readonly units: Unit[],
+    readonly branches: Scenarios = { routes: {} },
   ) {
     for (const unit of units) {
       for (const item of unit.items) this.itemById.set(item.id, item);
       for (const dialogue of unit.dialogues ?? []) this.dialogueById.set(dialogue.id, { unit, dialogue });
     }
+  }
+
+  phrase(raw: Phrase, id: string) {
+    if (!raw.item) return toItem(raw, id);
+    const item = this.itemById.get(raw.item);
+    if (!item) throw new Error('Unknown phrase ' + raw.item);
+    return item;
   }
 
   /** The item a dialogue line says: a lesson item, or the inline line. */
@@ -102,9 +122,9 @@ export class Course {
 export async function loadCourse(lang: Lang): Promise<Course> {
   const response = await fetch(`${import.meta.env.BASE_URL}content/${lang}.json`);
   if (!response.ok) throw new Error(`content/${lang}.json: ${response.status}`);
-  const data = (await response.json()) as { units: (Omit<Unit, 'items'> & { items: (RawText & { id: string })[] })[] };
+  const data = (await response.json()) as { branches: Scenarios; units: (Omit<Unit, 'items'> & { items: (RawText & { id: string })[] })[] };
   const units = data.units.map((u) => ({ ...u, items: u.items.map((raw) => toItem(raw, raw.id)) }));
-  return new Course(lang, units);
+  return new Course(lang, units, data.branches);
 }
 
 const words = (s: string) => s.toLowerCase().replace(/[,.?!“”]/g, ' ').trim().split(/\s+/);

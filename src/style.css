@@ -1270,13 +1270,13 @@ body:has(.hint.targeting:not(.hidden)) .action-bar {
 .night .hint { max-width: 95vw; white-space: normal; text-align: center; }
 .night canvas { cursor: grab; touch-action: none; }
 .night canvas:active { cursor: grabbing; }
-.night .place-card, .night .quests, .night .pill, .night .hint {
+:is(.night,.walk) :is(.place-card,.quests,.pill,.hint) {
   background: #191422de;
   color: #fff6df;
   border: 1px solid #ffdb9e40;
 }
-.night .place-day, .night .place-ko, .night .quests summary { color: #ffd799; }
-.night .talk-button { background: #a63124; border: 1px solid #ffc981; }
+:is(.night,.walk) :is(.place-day,.place-ko,.quests summary) { color: #ffd799; }
+:is(.night,.walk) .talk-button { background: #a63124; border: 1px solid #ffc981; }
 .night .dialogue {
   inset: auto 0 0;
   width: 100%;
@@ -1300,11 +1300,11 @@ body:has(.hint.targeting:not(.hidden)) .action-bar {
   .night .dialogue-card { border-radius: 16px 16px 0 0; }
 }
 
-.night .place-local { color: #ffecd2; }
-.night .icon-button, .night .quests li:hover, .night .quests li.target { color: #251e29; }
-.night .quests li.done, .night .quests li.exit-item.open { color: #62dca7; }
-.night .quests li.exit-item { color: #cebed2; }
-.night .quests li:hover { background: #ffffff24; color: #fff; }
+:is(.night,.walk) .place-local { color: #ffecd2; }
+:is(.night,.walk) .icon-button, :is(.night,.walk) .quests li:hover, :is(.night,.walk) .quests li.target { color: #251e29; }
+:is(.night,.walk) .quests li.done, :is(.night,.walk) .quests li.exit-item.open { color: #62dca7; }
+:is(.night,.walk) .quests li.exit-item { color: #cebed2; }
+:is(.night,.walk) .quests li:hover { background: #ffffff24; color: #fff; }
 @media (min-width: 900px) and (min-height: 671px) {
   .night .dialogue-card {
     display: grid;

@@ -4,7 +4,8 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 export default defineConfig(({ mode }) => ({
   // relative asset paths, so the site also works from a sub-path (GitHub Pages)
   base: './',
-  server: { host: true },
+  // Offline rendering caches and model checkpoints are not served assets.
+  server: { host: true, watch: { ignored: ['**/e2e-out/**'] } },
   // three.js alone is ~600 KB (170 KB gzipped); one file is fine for this app
   build: { chunkSizeWarningLimit: 900 },
   // `npm run dev:phone`: https with a self-signed certificate, so a phone on

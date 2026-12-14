@@ -88,7 +88,21 @@ for (const course of ['ja', 'en']) {
   const extra = join(root, 'content', 'trip', `${course}.json`);
   if (existsSync(extra)) units.push(strip(JSON.parse(readFileSync(extra, 'utf8'))));
   const out = join(target, `${course}.json`);
-  writeFileSync(out, JSON.stringify({ course, units }));
+  const branches = strip(JSON.parse(readFileSync(join(root,'content','branches',course+'.json'),'utf8')));
+  const scenes = new Map(units.flatMap(u => (u.dialogues ?? []).map(d => [d.id,d.lines])));
+  const items = new Set(units.flatMap(u => u.items.map(i => i.id)));
+  const valid = l => l && (l.item ? items.has(l.item) : l.ko && (course === 'ja' ? l.ja && l.pron && l.tts : l.en));
+  for (const [id, choices] of Object.entries(branches.routes)) {
+    const lines = scenes.get(id);
+    for (const [i, b] of Object.entries(choices)) {
+      if (lines?.[i]?.speaker !== 'me' || (b.resume !== null && (!Number.isInteger(b.resume) || b.resume <= +i || !lines[b.resume]))
+          || (b.follow && b.follow.length !== 2)
+          || ![b,...(b.follow ?? [])].every(pair => valid(pair.answer) && valid(pair.response))) {
+        throw Error('Invalid dialogue branch ' + id + ' line ' + i);
+      }
+    }
+  }
+  writeFileSync(out, JSON.stringify({ course, units, branches }));
   const kb = Math.round(readFileSync(out).length / 1024);
   console.log(`content: ${course} ${units.length} units -> public/content/${course}.json (${kb} KB)`);
 }

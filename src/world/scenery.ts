@@ -114,7 +114,7 @@ export function dressLocation(place: Place, name: string) {
   const wall = rooms[name];
   if (wall) {
     const domestic = /家|食堂|居酒屋|寿司|喫茶/.test(name);
-    const side = domestic ? 1 : /ホテル|商事/.test(name) ? 9 : 7;
+    const side = name==='喫茶店' ? 2 : domestic ? 1 : /ホテル|商事/.test(name) ? 9 : 7;
     const width = x2 - x1 + .32, depth = z2 - z1 + .32;
     const rear = z1 - (/寿司|居酒屋/.test(name) ? .13 : .225);
     wall.forEach((tile, i) => panel(tile, width / 4, 3.62, x1 - .16 + (i + .5) * width / 4, rear, 0, 0, i === 2));
@@ -125,8 +125,6 @@ export function dressLocation(place: Place, name: string) {
         panel(tile, depth / 3, 3.65, x, rear + (i + .5) * depth / 3, 0, -sign * Math.PI / 2);
       }
     }
-    // Keep the return door in front of the full-height wall.
-    for (let i = 0; i < 4; i++) panel(side, width / 4, 3.65, x1 - .16 + (i + .5) * width / 4, z2 + .12, 0, Math.PI);
     if (wall.length) return;
   }
   if (name.includes('空港')) {
@@ -137,7 +135,7 @@ export function dressLocation(place: Place, name: string) {
       panel(31,1.6,1.03,x+.3,-7.111,0,Math.PI);
     }
     for (let i = 0; i < 4; i++) panel(6, 9, 5, -13.5 + 9 * i, -11.91);
-    for (let i = 0; i < 4; i++) panel(7, 9, 5, -13.5 + 9 * i, 9.92, 0, Math.PI);
+
     const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(36, 22), new THREE.MeshBasicMaterial({ color: 0xcacbcc }));
     ceiling.material.userData.japan = true;
     ceiling.rotation.x = Math.PI / 2;

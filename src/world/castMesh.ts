@@ -570,8 +570,65 @@ export function buildActor(index:number, left:number, right:number, pixels:Uint8
   const pelvis=seat ? seat+52*unit : (sole-523)*unit;
   const seatedAngle=-Math.acos(clamp((pelvis/unit-235)/(sole-523-235),0,.42));
   const eyesY=pelvis+(523-eye)*unit;
+  // The offline performance camera uses the same skeleton and facial landmarks.
+  root.userData.eyeHeight = eyesY;
+  head.name = 'face';
+  upper.name = 'spine';
+  // Head coordinates are measured upward from the chin. Move the lower
+  // lip and jaw together, with the corners of the mouth held in place.
+  const jaw: { index: number; y: number; weight: number }[] = [];
+  const lip = custom ? (index===6 ? 25 : 27) : 66 - lipY;
+  // Shade the space opened by the mandible in head coordinates. The upper
+  // teeth stay with the skull while the lower lip follows the jaw vertices.
+  const mouth = { value: new THREE.Vector2(lip, 0) };
+  const skin = face.material, compileFace = skin.onBeforeCompile;
+  const faceKey = skin.customProgramCacheKey();
+  skin.customProgramCacheKey = () => faceKey + '-speech';
+  skin.onBeforeCompile = (shader, renderer) => {
+    compileFace.call(skin,shader,renderer);
+    shader.uniforms.mouth = mouth;
+    shader.vertexShader = 'varying vec3 vJaw;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nvJaw = position;');
+    shader.fragmentShader = 'varying vec3 vJaw; uniform vec2 mouth;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>',`
+        if (mouth.y>.12 && vJaw.z>25.) {
+          float x=vJaw.x/(10.5+mouth.y*.35);
+          float y=mouth.x-vJaw.y+.95*x*x;
+          float span=max(0.,1.-x*x);
+          float cover=smoothstep(-.9,.9,y)*(1.-smoothstep(span*mouth.y-.5,span*mouth.y+.9,y));
+          cover*=smoothstep(.01,.22,span)*smoothstep(.12,2.,mouth.y);
+          vec3 gap=vec3(.039,.008,.01)+vec3(.08,.014,.02)*smoothstep(.6,1.,y/mouth.y);
+          float enamel=(1.-smoothstep(.8,2.,y))*smoothstep(.18,.72,span);
+          vec3 inside=mix(gap,vec3(.53,.41,.33),enamel);
+          float lower=smoothstep(.3,.75,span)*smoothstep(0.,3.,mouth.y)*
+            (1.-smoothstep(0.,4.,abs(y-span*mouth.y)))*smoothstep(.14,.39,diffuseColor.g);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.055,.046),.72*lower);
+          diffuseColor.rgb=mix(diffuseColor.rgb,inside,cover);
+        }
+        #include <color_fragment>
+      `);
+  };
+  const vertices = jawSurface.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const y = vertices.getY(i);
+    if (y > lip + 3 || vertices.getZ(i) < 12) continue;
+    const width = 1 - THREE.MathUtils.smoothstep(Math.abs(vertices.getX(i)), 6, 24);
+    const weight = width * (1 - THREE.MathUtils.smoothstep(y, lip - 4, lip + 3));
+    if (weight > 0) jaw.push({ index: i, y, weight });
+  }
+  let voice = 0, lastOpening = 0, bow = 0;
   const breathRate=1.42+.075*(index%6);
-  return (dt:number, speed:number, bearing=0, distance=Infinity, guide=false) => {
+  return (dt:number, speed:number, bearing=0, distance=Infinity, guide=false, motion?:import('../dialogue').SpeakerMotion) => {
+    voice += (Number(motion === 'speak') - voice) * (1 - Math.exp(-dt * 16));
+    if (motion === 'bow') bow = Math.min(1, bow + dt);
+    else bow = 0;
+    const opening = voice * (2.9 + 1.95 * Math.sin(27 * clock) + 1.15 * Math.sin(16 * clock));
+    mouth.value.y = opening;
+    if (Math.abs(lastOpening - opening) > .01) {
+      for (const v of jaw) vertices.setY(v.index, v.y - v.weight * opening);
+      vertices.needsUpdate = true;
+      lastOpening = opening;
+    }
     // A passing glance precedes a greeting. Brief occlusion or opening a
     // dialogue must not count as leaving and approaching a second time.
     if (distance>4.8) away+=dt;
@@ -604,7 +661,7 @@ export function buildActor(index:number, left:number, right:number, pixels:Uint8
     face.blink.value=THREE.MathUtils.smoothstep(blinkTime,0,.067)*
       (1-THREE.MathUtils.smoothstep(blinkTime,.082,.193));
     blinkTime+=dt;
-    upper.rotation.x=(guide ? .106 : .042)*greeting;
+    upper.rotation.x=(guide ? .106 : .042)*greeting + .15 * Math.sin(bow * Math.PI);
     upper.rotation.y=.27*turn;
     clock+=dt;
     stride+=(Math.min(1,speed/1.05)-stride)*(1-Math.exp(-dt*12));
@@ -626,7 +683,7 @@ export function buildActor(index:number, left:number, right:number, pixels:Uint8
     torso.rotation.y=.055*cycle;
     torso.scale.y=1+.004*Math.sin(clock*breathRate);
     head.rotation.y=.73*turn-.61*angle+.014*Math.sin(clock*1.27);
-    head.rotation.x=.137*greeting+inclination+.014*Math.cos(clock*breathRate);
+    head.rotation.x=.137*greeting+inclination+.014*Math.cos(clock*breathRate) + voice * .035 * Math.sin(clock * 5.8);
     head.rotation.z=.024*idle;
     head.position.y=523-chin+1.1*Math.sin(clock*breathRate);
     neckBlend(relative.copy(torso.quaternion).invert().multiply(head.quaternion));
@@ -634,7 +691,7 @@ export function buildActor(index:number, left:number, right:number, pixels:Uint8
     for(let i=0;i<2;i++) {
       const sign=i===0?1:-1;
       const bend=Math.max(0,sign*Math.cos(phase))*stride;
-      const present=i===0 ? invitation : 0;
+      const present=i===0 ? Math.max(invitation, voice * (.22 + .14 * Math.sin(clock * 3))) : 0;
       arms[i].rotation.x=.24*cycle*sign+.062+.018*idle*sign-.31*present;
       arms[i].rotation.z=-sign*(.022+.01*idle+.27*present);
       elbows[i].rotation.x=-.17-.23*stride-.034*idle*sign-1.16*present;

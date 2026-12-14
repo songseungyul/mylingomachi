@@ -52,6 +52,13 @@ export interface Heard {
 }
 
 let current: Recognition | null = null;
+let onMic:(active:boolean)=>void=()=>{};
+export function watchMicrophone(callback:typeof onMic){onMic=callback;}
+function release(rec:Recognition){
+  if(current!==rec)return;
+  current=null;
+  onMic(false);
+}
 
 /** Listens for one utterance. [onPartial] gets the words as they come in. */
 export function listenOnce(onPartial: (text: string) => void, onStopped: () => void): Promise<Heard> {
@@ -85,14 +92,16 @@ export function listenOnce(onPartial: (text: string) => void, onStopped: () => v
     };
     rec.onend = () => {
       clearTimeout(timer);
-      if (current === rec) current = null;
+      release(rec);
       const texts = finals.length ? finals : partial ? [partial] : [];
       resolve({ texts: [...new Set(texts.map((t) => t.trim()).filter(Boolean))], error });
     };
     try {
+      onMic(true);
       rec.start();
     } catch {
       clearTimeout(timer);
+      release(rec);
       resolve({ texts: [], error: 'start-failed' });
     }
   });
@@ -105,6 +114,6 @@ export function stopListening() {
     } catch {
       // already stopped
     }
-    current = null;
+    if(current)release(current);
   }
 }
