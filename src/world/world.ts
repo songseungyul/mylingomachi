@@ -1,13 +1,19 @@
+import { WalkCamera } from './walkCamera';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // The 3D world: renders the current place, moves you (keys or tap) with your
 // family following, keeps people and passers-by alive, and tells the app when
 // someone is in reach, when you tap them, and when you reach the way out.
 import * as THREE from 'three';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { photoCast, type PhotoActor } from './japan';
 import { Person, PhoneProp, faceToward, suitcase, type Look } from './kit';
 import { NavGrid } from './nav';
 import type { Place, Walker } from './place';
 
 export interface WorldHooks {
+  onSlide?(opening: boolean, shop?: boolean): void;
+  onDoor?(label: string, moving: boolean): void;
+  onView?(x: number, z: number, yaw: number): void;
   /** The nearest person in talking range changed (null: nobody). */
   onNear(id: string | null): void;
   /** You asked to talk to [id] (button, key, or walked up after tapping them). */
@@ -24,10 +30,11 @@ export interface NpcSpec {
   look: Look;
   /** On the phone: a ringing phone stands in their spot instead of a person. */
   phone?: boolean;
+  portrait?: number;
 }
 
 /** A person, or the phone standing in for someone on the phone. */
-type Actor = Person | PhoneProp;
+type Actor = Person | PhoneProp | PhotoActor;
 
 interface Npc {
   spec: NpcSpec;
@@ -35,12 +42,13 @@ interface Npc {
   x: number;
   z: number;
   facing: number;
+  engagement: number;
   tag: HTMLElement;
   hit: THREE.Mesh;
 }
 
 interface Mover {
-  person: Person;
+  person: Person | PhotoActor;
   x: number;
   z: number;
 }
@@ -49,6 +57,7 @@ interface WalkerState extends Mover {
   def: Walker;
   next: number;
   wait: number;
+  pace: number;
 }
 
 const PLAYER_R = 0.34;
@@ -62,6 +71,8 @@ export class World {
   readonly renderer: THREE.WebGLRenderer;
   private readonly labels = new CSS2DRenderer();
   private readonly scene = new THREE.Scene();
+  private walkCamera?: WalkCamera;
+  private reflections?: THREE.Texture;
   private readonly camera = new THREE.PerspectiveCamera(40, 1, 0.5, 260);
   private readonly hemi = new THREE.HemisphereLight();
   private readonly sun = new THREE.DirectionalLight();
@@ -69,16 +80,34 @@ export class World {
 
   private place: Place | null = null;
   private readonly player: Mover;
+  castReady: Promise<unknown> = Promise.resolve();
   private followers: Mover[] = [];
   private readonly npcs = new Map<string, Npc>();
   private walkers: WalkerState[] = [];
 
   private readonly keys = new Set<string>();
-  private target: { path: [number, number][]; npc?: string; exit?: boolean } | null = null;
+  private target: { path: [number, number][]; npc?: string; exit?: boolean; door?: boolean } | null = null;
   private nav: NavGrid | null = null;
   private vel = new THREE.Vector2();
   private stuck = 0;
   private paused = false;
+  private stride = 0;
+  private bob = 0;
+  private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  private doorPrompt = '';
+  private greeted = false;
+  private yaw = 0;
+  private pitch = 0;
+  private counterView: 'standing' | 'seated' | 'meal' = 'standing';
+  private seated = 0;
+  private lookingDown = 0;
+
+  get chefService() { return this.place?.portrait?.service; }
+
+  counterPose(view: 'standing' | 'seated' | 'meal') {
+    this.counterView = view;
+  }
+
   private talkingWith: string | null = null;
   private near: string | null = null;
   private insideExit = false;
@@ -137,12 +166,20 @@ export class World {
 
   load(place: Place, npcs: NpcSpec[], family: Look[], me: Look) {
     if (this.place) {
+      this.place.portrait?.dispose();
       this.scene.remove(this.place.root);
       this.place.root.traverse((o) => {
-        if (o instanceof THREE.Mesh) {
+        if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
+          if (o instanceof THREE.InstancedMesh) o.dispose();
           o.geometry.dispose();
           // one material, or one per face group; free their canvas textures
-          for (const m of ([] as THREE.Material[]).concat(o.material)) (m as THREE.MeshBasicMaterial).map?.dispose();
+          for (const m of ([] as THREE.Material[]).concat(o.material)) {
+            (m as THREE.MeshBasicMaterial).map?.dispose();
+            if (m.userData.japan) {
+              (m as THREE.MeshStandardMaterial).aoMap?.dispose();
+              m.dispose();
+            }
+          }
         }
       });
     }
@@ -151,8 +188,29 @@ export class World {
     this.scene.add(this.hemi, this.sun, this.sun.target);
 
     this.place = place;
+    this.doorPrompt = '';
+    this.hooks.onDoor?.('', false);
+    this.greeted = false;
+    this.yaw = place.firstPerson ? (place.start.facing ?? 0) : 0;
+    this.pitch = place.firstPerson && !place.portrait ? -.095 : 0;
+    this.resize();
     this.scene.add(place.root);
     const env = place.env;
+    const walking = place.firstPerson && !place.portrait;
+    if (walking) this.walkCamera ??= new WalkCamera(this.renderer,this.mobile);
+    else if (this.walkCamera) {
+      this.walkCamera.dispose();
+      this.walkCamera=undefined;
+    }
+    if (walking && !this.reflections) {
+      const room = new RoomEnvironment();
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.reflections = pmrem.fromScene(room,.035).texture;
+      room.dispose();
+      pmrem.dispose();
+    }
+    this.scene.environment = walking ? this.reflections! : null;
+    this.scene.environmentIntensity = walking ? .24 : 1;
     this.scene.background = new THREE.Color(env.sky);
     this.scene.fog = new THREE.Fog(env.fog.color, env.fog.near, env.fog.far);
     this.hemi.color.set(env.hemi.sky);
@@ -166,6 +224,8 @@ export class World {
     const cz = (b.z1 + b.z2) / 2;
     const half = Math.max(b.x2 - b.x1, b.z2 - b.z1) / 2 + 8;
     const dir = new THREE.Vector3(...env.sun.dir).normalize();
+    if (place.roomLight) dir.set(-.88,1.24,.52).normalize();
+    this.sun.shadow.radius = walking ? 2.6 : 1;
     this.sun.position.set(cx + dir.x * 50, dir.y * 50, cz + dir.z * 50);
     this.sun.target.position.set(cx, 0, cz);
     const cam = this.sun.shadow.camera;
@@ -182,13 +242,17 @@ export class World {
     this.player.x = place.start.x;
     this.player.z = place.start.z;
     this.player.person.root.rotation.y = place.start.facing ?? 0;
+    this.player.person.root.visible = !place.firstPerson;
     this.scene.add(this.player.person.root);
+    const cast = walking ? photoCast(place.roomLight,place.castAtlas,dir) : null;
+    const crowd = cast ? place.root : this.scene;
     const back = new THREE.Vector2(-Math.sin(place.start.facing ?? 0), -Math.cos(place.start.facing ?? 0));
+    if (cast) back.negate();
     this.followers = family.map((look, i) => {
-      const f = { person: new Person(look), x: place.start.x + back.x * (i + 1) * 0.9, z: place.start.z + back.y * (i + 1) * 0.9 };
+      const f = { person: cast ? cast(i===0 ? 64 : 40,look.scale) : new Person(look), x: place.start.x + back.x * (i + 1) * 0.9, z: place.start.z + back.y * (i + 1) * 0.9 };
       this.resolve(f, PLAYER_R * 0.9);
       f.person.root.rotation.y = place.start.facing ?? 0;
-      this.scene.add(f.person.root);
+      crowd.add(f.person.root);
       return f;
     });
 
@@ -197,22 +261,25 @@ export class World {
     for (const spec of npcs) {
       const spot = place.spots[spec.id];
       if (!spot) throw new Error(`no spot for ${spec.id}`);
-      const person = spec.phone ? new PhoneProp() : new Person(spec.look);
+      const person = spec.phone ? new PhoneProp() : cast && spec.portrait !== undefined ? cast(spec.portrait,spec.look.scale) : new Person(spec.look);
       person.root.position.set(spot.x, 0, spot.z);
       person.root.rotation.y = spot.facing ?? 0;
       const tag = document.createElement('div');
       tag.className = 'npc-tag';
       tag.dataset.npc = spec.id;
       const label = new CSS2DObject(tag);
-      label.position.y = spec.phone ? 2.0 : 2.25 * (spec.look.scale ?? 1);
+      label.position.y = spec.phone ? 2.0 : (cast ? 1.86 : 2.25) * (spec.look.scale ?? 1);
       label.center.set(0.5, 1);
+      if (place.picturedNpcs?.includes(spec.id)) {
+        for (const child of person.root.children) child.visible = false;
+      }
       person.root.add(label);
       const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 2.4, 8), new THREE.MeshBasicMaterial({ visible: false }));
       hit.position.y = 1.2;
       hit.userData.npc = spec.id;
       person.root.add(hit);
-      this.scene.add(person.root);
-      this.npcs.set(spec.id, { spec, person, x: spot.x, z: spot.z, facing: spot.facing ?? 0, tag, hit });
+      crowd.add(person.root);
+      this.npcs.set(spec.id, { spec, person, x: spot.x, z: spot.z, facing: spot.facing ?? 0, engagement:0, tag, hit });
     }
 
     this.nav = new NavGrid(
@@ -223,18 +290,26 @@ export class World {
     );
 
     // passers-by
-    this.walkers = place.walkers.map((def) => {
-      const person = new Person(def.look);
+    this.walkers = place.walkers.map((def,i) => {
+      const figure=def.portrait ?? (def.look.apron ? (def.look.hat ? 26 : 23) : [17,27,30,35,39,41,50,54][i%8]);
+      const person = cast ? cast(figure,def.look.scale,def.suitcase,def.seat) : new Person(def.look);
       const [x, z] = def.path[0];
-      if (def.suitcase !== undefined) {
+      if (!cast && def.suitcase !== undefined) {
         const bag = suitcase(def.suitcase, { x: 0.48, z: -0.25 });
         bag.rotation.x = -0.35;
         person.root.add(bag);
       }
       if (def.facing !== undefined) person.root.rotation.y = def.facing;
-      this.scene.add(person.root);
-      return { person, x, z, def, next: 1 % def.path.length, wait: Math.random() * 2 };
+      else if (cast && def.path.length>1) {
+        person.root.rotation.y=Math.atan2(def.path[1][0]-x,def.path[1][1]-z);
+      }
+      crowd.add(person.root);
+      return { person, x, z, def, next: 1 % def.path.length, wait: Math.random() * 2, pace:0 };
     });
+
+    this.castReady = Promise.all([...this.npcs.values(), ...this.walkers, ...this.followers].map(
+      ({ person }) => "ready" in person ? person.ready : undefined,
+    ));
 
     // the way out
     this.exitMarker.position.set(place.exit.x, 0.03, place.exit.z);
@@ -281,13 +356,42 @@ export class World {
   /** Talk to whoever is in reach (button / Space). */
   talk() {
     if (this.paused) return;
-    if (this.near) this.hooks.onTalk(this.near);
+    if (this.doorPrompt) this.useDoor();
+    else if (this.near) this.hooks.onTalk(this.near);
     else if (this.insideExit && this.exitOpen) this.hooks.onExit();
+  }
+
+  /** Opening the door and walking through are two separate player actions. */
+  useDoor() {
+    const door = this.place?.shopDoor;
+    if (!door || this.paused || door.moving) return;
+    const side = door.sideOf(this.player.z);
+    this.yaw = side === 1 ? 0 : Math.PI;
+    this.pitch = 0;
+    if (door.open) {
+      if (side === 1) this.goTo('chef');
+      else this.walkTo(0, door.z + 1.6, {});
+    } else if (door.openFrom(this.player)) {
+      this.target = null;
+      this.vel.set(0, 0);
+      this.hooks.onSlide?.(true, true);
+    } else {
+      this.walkTo(0, door.z + side * 1.45, { door: true });
+    }
   }
 
   /** Freeze moving and frame the camera on a conversation (or release with null). */
   focus(id: string | null) {
     this.talkingWith = id;
+    this.counterView = 'standing';
+    this.seated = this.lookingDown = 0;
+    if (this.place?.firstPerson) {
+      this.vel.set(0, 0);
+      if (!id) {
+        this.pitch = 0;
+        this.place.portrait?.play(this.greeted ? 'listen' : 'idle');
+      } else this.place.portrait?.play('listen');
+    }
     this.paused = id !== null;
     this.target = null;
     this.keys.clear();
@@ -331,11 +435,24 @@ export class World {
 
   private toScreen(x: number, y: number, z: number) {
     const v = new THREE.Vector3(x, y, z).project(this.camera);
+    if (v.z > 1 || v.z < -1) return { x: -1, y: -1 };
     const r = this.renderer.domElement.getBoundingClientRect();
     return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
   }
 
   // ───────── input ─────────
+
+  portraitMotion(state: import('../dialogue').SpeakerMotion) {
+    if (this.talkingWith) this.place?.portrait?.play(state);
+  }
+
+  turnAround() {
+    if (this.paused || !this.place?.firstPerson) return;
+    this.target = null;
+    this.vel.set(0, 0);
+    this.yaw += Math.PI;
+    this.pitch = 0;
+  }
 
   private listen() {
     const map: Record<string, [number, number]> = {
@@ -349,7 +466,14 @@ export class World {
       KeyD: [1, 0],
     };
     addEventListener('keydown', (e) => {
-      if (this.paused || (e.target as HTMLElement)?.closest?.('input,textarea,button')) return;
+      if (this.paused || (e.target as HTMLElement)?.closest?.('input,textarea')) return;
+      const control = (e.target as HTMLElement)?.closest?.('button,summary');
+      if (control && (!this.place?.firstPerson || e.code === 'Enter' || e.code === 'Space')) return;
+      if (this.place?.firstPerson && e.code === 'KeyR') {
+        if (!e.repeat) this.turnAround();
+        e.preventDefault();
+        return;
+      }
       if (map[e.code]) {
         this.keys.add(e.code);
         this.target = null;
@@ -365,6 +489,7 @@ export class World {
       let x = 0;
       let z = 0;
       for (const k of this.keys) {
+        if (this.place?.firstPerson && (k === 'ArrowLeft' || k === 'ArrowRight')) continue;
         const d = map[k];
         if (d) {
           x += d[0];
@@ -376,12 +501,31 @@ export class World {
 
     const canvas = this.renderer.domElement;
     let down: { x: number; y: number } | null = null;
-    canvas.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
+    let dragged = false;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (this.paused || !e.isPrimary) return;
+      down = { x: e.clientX, y: e.clientY };
+      dragged = false;
+      if (this.place?.firstPerson) {
+        canvas.setPointerCapture(e.pointerId);
+        (document.activeElement as HTMLElement)?.blur();
+      }
+    });
+    canvas.addEventListener('pointercancel', () => (down = null));
+    canvas.addEventListener('pointermove', (e) => {
+      if (!this.place?.firstPerson || !down || this.paused || !e.isPrimary) return;
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      if (!dragged && Math.hypot(dx, dy) < 5) return;
+      dragged = true;
+      this.yaw -= dx * Math.PI / Math.min(490, innerWidth * 0.65);
+      this.pitch = clamp(this.pitch - dy * 0.004, -1.1, 1.1);
+      down = { x: e.clientX, y: e.clientY };
+    });
     canvas.addEventListener('pointerup', (e) => {
       if (!down || this.paused) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       down = null;
-      if (moved < 14) this.tap(e.clientX, e.clientY);
+      if (!dragged && moved < 14) this.tap(e.clientX, e.clientY);
     });
   }
 
@@ -394,7 +538,17 @@ export class World {
     ray.setFromCamera(ndc, this.camera);
     const point = new THREE.Vector3();
     const onGround = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point);
+    const door = this.place?.shopDoor;
+    if (door && !door.open && door.hit(ray.ray)) {
+      this.useDoor();
+      return;
+    }
     const exit = this.place?.exit;
+    if (this.place?.exitDoor && ray.intersectObject(this.place.exitDoor).length) {
+      if (this.exitOpen) this.goToExit();
+      else this.hooks.onExit();
+      return;
+    }
     const onExit = !!onGround && !!exit && Math.hypot(point.x - exit.x, point.z - exit.z) < exit.r + 0.4;
     const hits = ray.intersectObjects([...this.npcs.values()].map((n) => n.hit), false);
     // an open exit wins over someone standing in front of it
@@ -416,15 +570,29 @@ export class World {
     this.showTap(point.x, point.z);
   }
 
-  private walkTo(x: number, z: number, o: { npc?: string; exit?: boolean; within?: number }) {
+  private walkTo(x: number, z: number, o: { npc?: string; exit?: boolean; within?: number; door?: boolean }) {
     const p = this.player;
+    if (this.place?.firstPerson && (o.npc || o.exit)) {
+      this.yaw = Math.atan2(p.x - x, p.z - z);
+      this.pitch = o.exit ? -0.16 : 0;
+    }
+    const door = this.place?.shopDoor;
+    if (door && !door.open && door.sideOf(p.z) !== door.sideOf(z)) {
+      // A quest, ground tap or exit shortcut may approach, never bypass the door.
+      const side = door.sideOf(p.z);
+      x = 0;
+      z = door.z + side * 1.28;
+      this.yaw = side > 0 ? 0 : Math.PI;
+      this.pitch = 0;
+      o = {};
+    }
     const path = this.nav?.path(p.x, p.z, x, z, o.within ?? 0);
     if (path === null || path === undefined) {
       // nowhere to stand there: walk straight and let the walls stop you
-      this.target = { path: [[x, z]], npc: o.npc, exit: o.exit };
+      this.target = { path: [[x, z]], door: o.door, npc: o.npc, exit: o.exit };
       return;
     }
-    this.target = { path: path.length ? path : [[p.x, p.z]], npc: o.npc, exit: o.exit };
+    this.target = { path: path.length ? path : [[p.x, p.z]], door: o.door, npc: o.npc, exit: o.exit };
   }
 
   private showTap(x: number, z: number) {
@@ -478,6 +646,12 @@ export class World {
   private movePlayer(dt: number) {
     const p = this.player;
     let [dx, dz] = this.paused ? [0, 0] : this.keyDir();
+    if (this.place?.firstPerson) {
+      const turn = Number(this.keys.has('ArrowLeft')) - Number(this.keys.has('ArrowRight'));
+      if (!this.paused) this.yaw += turn * dt * 2.1;
+      const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+      [dx, dz] = [dx * c + dz * s, dz * c - dx * s];
+    }
     if ((dx || dz) && this.target) this.target = null;
     let arrive = false;
     if (!dx && !dz && this.target && !this.paused) {
@@ -501,13 +675,31 @@ export class World {
       }
     }
     const len = Math.hypot(dx, dz);
-    const want = len ? new THREE.Vector2((dx / len) * SPEED, (dz / len) * SPEED) : new THREE.Vector2();
+    if (this.target && len && this.place?.firstPerson && !this.place.portrait && !this.reducedMotion.matches) {
+      const angle = Math.atan2(-dx,-dz) - this.yaw;
+      this.yaw += Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*5);
+    }
+    const pace = this.place?.firstPerson ? 2.65 : SPEED;
+    const want = len ? new THREE.Vector2((dx / len) * pace, (dz / len) * pace) : new THREE.Vector2();
     this.vel.lerp(want, Math.min(1, dt * 12));
     const before = { x: p.x, z: p.z };
     p.x += this.vel.x * dt;
     p.z += this.vel.y * dt;
     this.resolve(p, PLAYER_R);
+    const door = this.place?.shopDoor;
+    if (door) {
+      if (door.step(dt, p, before.z, PLAYER_R)) this.hooks.onSlide?.(false, true);
+      const prompt = door.prompt(p, this.yaw);
+      if (this.doorPrompt !== prompt) {
+        this.doorPrompt = prompt;
+        this.hooks.onDoor?.(prompt, door.moving);
+      }
+    }
     const moved = Math.hypot(p.x - before.x, p.z - before.z);
+    if (this.place?.firstPerson) {
+      this.stride += moved * 8.5;
+      this.bob += (Math.min(1, moved / Math.max(dt, 0.001)) - this.bob) * Math.min(1, dt * 10);
+    }
     const speed = moved / Math.max(dt, 1e-4);
     if (this.target && !arrive) {
       // walking into a wall: give up instead of pushing forever
@@ -523,6 +715,7 @@ export class World {
       const t = this.target;
       this.target = null;
       this.vel.set(0, 0);
+      if (t.door) this.useDoor();
       if (t.npc) this.hooks.onTalk(t.npc);
       if (t.exit && this.exitOpen) this.hooks.onExit();
     }
@@ -565,7 +758,35 @@ export class World {
       }
       let speed = 0;
       const blocked = Math.hypot(this.player.x - w.x, this.player.z - w.z) < 1.1;
-      if (w.wait > 0) w.wait -= dt;
+      if ('ready' in w.person) {
+        // Look toward the next leg before pushing off. Stop short of the
+        // player when approaching, but allow someone ahead to walk away.
+        const [tx,tz]=path[w.next];
+        const dx=tx-w.x,dz=tz-w.z,dist=Math.hypot(dx,dz);
+        const px=this.player.x-w.x,pz=this.player.z-w.z;
+        const closing=px*dx+pz*dz>0;
+        const remaining=closing ? Math.min(dist,Math.max(0,Math.hypot(px,pz)-.87)) : dist;
+        w.wait=Math.max(0,w.wait-dt);
+        const yaw=w.person.root.rotation.y;
+        const error=Math.atan2(dx,dz)-yaw;
+        const diff=Math.atan2(Math.sin(error),Math.cos(error));
+        if (w.wait<.46 && dist>.02) {
+          w.person.root.rotation.y+=clamp(diff,-3.1*dt,3.1*dt);
+        }
+        const target=w.wait>0 || Math.abs(diff)>.62 ? 0 :
+          Math.min(w.def.speed ?? 1.2, Math.sqrt(4*remaining));
+        w.pace+=clamp(target-w.pace,-3.8*dt,2.6*dt);
+        speed=Math.min(w.pace,remaining/Math.max(dt,.001));
+        if (dist<.018) {
+          w.x=tx; w.z=tz;
+          w.next=(w.next+1)%path.length;
+          w.wait=1+Math.random()*2;
+          w.pace=speed=0;
+        } else {
+          w.x+=dx/dist*speed*dt;
+          w.z+=dz/dist*speed*dt;
+        }
+      } else if (w.wait > 0) w.wait -= dt;
       else if (!blocked) {
         const [tx, tz] = path[w.next];
         const dx = tx - w.x;
@@ -595,17 +816,51 @@ export class World {
       const dx = this.player.x - n.x;
       const dz = this.player.z - n.z;
       const d = Math.hypot(dx, dz);
-      if (d < best) {
+      const inFront = !this.place?.firstPerson || this.place.portrait ||
+        dx*Math.sin(this.yaw)+dz*Math.cos(this.yaw) > d*.5;
+      if (d < best && inFront) {
         best = d;
         nearest = n.spec.id;
       }
-      const look = d < 4.5 || this.talkingWith === n.spec.id;
-      if (look) faceToward(n.person.root, dx, dz, dt, 5);
-      else {
-        const diff = Math.atan2(Math.sin(n.facing - n.person.root.rotation.y), Math.cos(n.facing - n.person.root.rotation.y));
-        n.person.root.rotation.y += diff * Math.min(1, dt * 2);
+      if (!this.paused && this.place?.portrait && this.place.picturedNpcs?.includes(n.spec.id)) {
+        // Greet before the player is in speaking range, including auto-walk.
+        if (!this.greeted && d < 4.15) {
+          this.greeted = true;
+          this.place.portrait.play('welcome');
+        } else if (this.greeted && d > 5.35) {
+          this.greeted = false;
+          this.place.portrait.play('idle');
+        }
       }
-      n.person.update(dt, 0);
+      if ('ready' in n.person) {
+        const guide=!!n.spec.look.apron || /^(staff|info|parking|host|handover|gallery)$/.test(n.spec.id);
+        const body=n.person.root.rotation;
+        const angle=Math.atan2(dx,dz)-body.y;
+        let bearing=Math.atan2(Math.sin(angle),Math.cos(angle));
+        // Give the head a lead. A small change of bearing should never
+        // rotate the shoes, and a passer-by behind the counter is ignored.
+        if (!this.paused) {
+          const noticed=inFront && d<3.8 && (Math.abs(bearing)<1.65 || d<1.8);
+          n.engagement=clamp(n.engagement+(noticed ? dt : -dt*.65),0,.65);
+          if (noticed && n.engagement>.32 && Math.abs(bearing)>.62) {
+            const step=Math.sign(bearing)*Math.min(1.55*dt,Math.abs(bearing)-.58);
+            body.y+=step;
+            bearing-=step;
+          } else if (!n.engagement && d>4.5) {
+            const home=n.facing-body.y;
+            body.y+=clamp(Math.atan2(Math.sin(home),Math.cos(home)),-1.1*dt,1.1*dt);
+          }
+          n.person.update(dt,0,bearing,d,guide);
+        } else n.person.update(0,0,0,Infinity,guide);
+      } else {
+        const look=d<(this.place?.firstPerson ? 3.4 : 4.5) || this.talkingWith===n.spec.id;
+        if (look) faceToward(n.person.root,dx,dz,dt,5);
+        else {
+          const home=n.facing-n.person.root.rotation.y;
+          n.person.root.rotation.y+=Math.atan2(Math.sin(home),Math.cos(home))*Math.min(1,dt*2);
+        }
+        n.person.update(dt,0);
+      }
       if (this.talkingWith === n.spec.id) n.person.gesture(this.time);
     }
     if (this.paused) return;
@@ -622,6 +877,29 @@ export class World {
   }
 
   private placeCamera(snap = false, dt = 1) {
+    if (this.place?.firstPerson) {
+      const { x, z } = this.player;
+      const npc = this.talkingWith && this.npcs.get(this.talkingWith);
+      if (npc) {
+        this.yaw = Math.atan2(x - npc.x, z - npc.z);
+        this.pitch = innerWidth < 900 || innerHeight <= 670 ? -0.28 : -0.17;
+      }
+      const bob = this.paused || this.reducedMotion.matches ? 0 : this.bob * 0.022;
+      if (npc && this.place.picturedNpcs?.includes(npc.spec.id)) {
+        const ease = this.reducedMotion.matches ? 1 : 1 - Math.exp(-dt*4.5);
+        this.seated += (Number(this.counterView !== 'standing')-this.seated)*ease;
+        const serving = this.chefService?.delivering;
+        const lower = this.counterView === 'meal' ? 1 : serving ? .51 : 0;
+        this.lookingDown += (lower-this.lookingDown)*ease;
+        this.yaw = 0;
+        const pullBack = THREE.MathUtils.clamp(1.4/this.camera.aspect - 1.6,0,.74);
+        this.pitch = THREE.MathUtils.lerp(this.pitch, -.115, this.seated) - this.lookingDown*(.52-.32*pullBack);
+        this.camera.position.set(npc.x, 1.49-.23*this.seated, npc.z+2.22-.87*this.seated+pullBack*this.lookingDown);
+      } else this.camera.position.set(x, (this.place.portrait ? 1.49 : 1.56) + Math.sin(this.stride) * bob, z);
+      if (!this.paused) this.hooks.onView?.(x, z, this.yaw);
+      this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+      return;
+    }
     const portrait = this.camera.aspect < 0.85;
     let fx = this.player.x;
     let fz = this.player.z - (this.place?.cameraAhead ?? 0);
@@ -654,7 +932,8 @@ export class World {
     this.renderer.setSize(w, h);
     this.labels.setSize(w, h);
     this.camera.aspect = w / h;
-    this.camera.fov = this.camera.aspect < 0.85 ? 50 : 40;
+    this.camera.near = this.place?.firstPerson ? 0.045 : 0.5;
+    this.camera.fov = this.place?.firstPerson ? 66 : this.camera.aspect < 0.85 ? 50 : 40;
     this.camera.updateProjectionMatrix();
   }
 
@@ -663,12 +942,39 @@ export class World {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     if (!this.place) return;
+    // The full-screen conversation covers both WebGL and the labels.
+    // Keep the frame clock current, so resuming does not jump the player.
+    if (this.talkingWith && this.place.firstPerson && !this.place.portrait && document.querySelector('.jp-stage')) return;
     this.time += dt;
     this.movePlayer(dt);
     this.moveFollowers(dt);
     this.moveWalkers(dt);
     this.updateNpcs(dt);
+    if (this.place.firstPerson && !this.place.portrait) {
+      for (const a of [...this.npcs.values(), ...this.walkers, ...this.followers]) {
+        const dx = this.player.x-a.x, dz = this.player.z-a.z;
+        if (a.person instanceof PhoneProp) a.person.root.rotation.y = Math.atan2(dx,dz);
+        const distance = Math.hypot(dx,dz);
+        if ('tag' in a) {
+          // Do not let a distant prompt cover a closer speaker's face.
+          let hidden = distance > 19;
+          for (const other of this.npcs.values()) {
+            const ox = this.player.x-other.x, oz = this.player.z-other.z;
+            const near = Math.hypot(ox,oz);
+            if (near >= distance || dx*ox+dz*oz <= 0) continue;
+            const separation = Math.abs(dx*oz-dz*ox)/distance;
+            if (separation < .28 + near * 85 / this.renderer.domElement.clientHeight) {
+              hidden = true;
+              break;
+            }
+          }
+          a.tag.style.visibility = hidden ? 'hidden' : '';
+        }
+        else a.person.root.visible = distance > .79;
+      }
+    }
     this.place.update?.(this.time, dt);
+    this.place.updateEntrance?.(dt, !this.paused && this.player.z > 1 && Math.cos(this.yaw) < -0.45, this.hooks.onSlide);
     const pulse = 1 + Math.sin(this.time * 3) * 0.06;
     this.exitMarker.scale.setScalar((this.place.exit.r ?? 1) * (this.exitOpen ? pulse : 1));
     if (this.tapFade > 0) {
@@ -677,7 +983,8 @@ export class World {
       this.tapMarker.scale.setScalar(1 + (1 - this.tapFade) * 1.5);
     }
     this.placeCamera(false, dt);
-    this.renderer.render(this.scene, this.camera);
+    if (this.walkCamera) this.walkCamera.render(this.renderer,this.scene,this.camera,!!this.place.roomLight);
+    else this.renderer.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera);
   };
 }

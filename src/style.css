@@ -394,6 +394,7 @@ body:has(.hint.targeting:not(.hidden)) .action-bar {
 }
 
 .toast {
+  pointer-events: none;
   position: fixed;
   z-index: 25;
   top: max(120px, calc(env(safe-area-inset-top) + 110px));
@@ -1251,4 +1252,68 @@ body:has(.hint.targeting:not(.hidden)) .action-bar {
 
 .block.empty .block-text {
   color: transparent;
+}
+
+/* Tenjin first-person trial */
+.trip-option[data-trip="night"] {
+  grid-column: 1 / -1;
+  order: -1;
+  background: linear-gradient(110deg, #231c31, #642d31);
+  border-color: #573337;
+  color: #fff5d9;
+}
+.trip-option[data-trip="night"].on { border-color: #ffa94a; box-shadow: 0 0 0 3px #ff9c4545; }
+.trip-option[data-trip="night"] .trip-lang { color: #ffc487; }
+.night-keys, .night .hint .for-keys, .night .hint .for-touch,
+.night .npc-tag, .night .hint.targeting .night-keys { display: none; }
+.night .hint:not(.targeting) .night-keys { display: block; }
+.night .hint { max-width: 95vw; white-space: normal; text-align: center; }
+.night canvas { cursor: grab; touch-action: none; }
+.night canvas:active { cursor: grabbing; }
+.night .place-card, .night .quests, .night .pill, .night .hint {
+  background: #191422de;
+  color: #fff6df;
+  border: 1px solid #ffdb9e40;
+}
+.night .place-day, .night .place-ko, .night .quests summary { color: #ffd799; }
+.night .talk-button { background: #a63124; border: 1px solid #ffc981; }
+.night .dialogue {
+  inset: auto 0 0;
+  width: 100%;
+  height: min(48vh, 402px);
+  padding: 0 12px 12px;
+}
+.night .dialogue-card {
+  width: min(660px, 100%);
+  background: #171322ed;
+  border: 1px solid #ffdfa74d;
+  border-radius: 18px;
+  color: #fff7df;
+}
+.night .dialogue-head { padding: 8px 14px; border-color: #ffffff24; }
+.night .dlg-situation, .night .dlg-wait { color: #d4cce0; }
+.night .dlg-log { padding: 6px 14px; }
+.night .bubble { color: var(--ink); padding: 5px 12px; }
+.night .dlg-panel { color: var(--ink); background: #fffaf4; padding: 8px 14px; }
+@media (max-width: 899px), (max-height: 670px) {
+  .night .dialogue { height: 59vh; padding: 0; }
+  .night .dialogue-card { border-radius: 16px 16px 0 0; }
+}
+
+.night .place-local { color: #ffecd2; }
+.night .icon-button, .night .quests li:hover, .night .quests li.target { color: #251e29; }
+.night .quests li.done, .night .quests li.exit-item.open { color: #62dca7; }
+.night .quests li.exit-item { color: #cebed2; }
+.night .quests li:hover { background: #ffffff24; color: #fff; }
+@media (min-width: 900px) and (min-height: 671px) {
+  .night .dialogue-card {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / 42% 58%;
+    width: min(900px, 96vw);
+  }
+  .night .dialogue-head { grid-column: 1 / -1; }
+  .night .dlg-panel { max-height: none; }
+  .night .dlg-log { padding: 12px; }
+  .night .dlg-log:has(+ .dlg-panel:empty) { grid-column: 1 / -1; }
+  .night .say-card { padding: 7px 10px; }
 }

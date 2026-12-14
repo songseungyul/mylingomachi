@@ -1,4 +1,6 @@
 import './style.css';
+import { prepareJapan } from './world/japan';
+import { entrance, encounter } from './japanView';
 import { type Course, loadCourse } from './content';
 import { DialogueWindow } from './dialogue';
 import { type Lang, setLang } from './lang';
@@ -6,6 +8,7 @@ import { canListen, listenOnce, whyNoMic } from './listen';
 import { progress } from './progress';
 import { pause } from './speech';
 import { type Chapter, type NpcDef, type Trip, tripById, trips } from './trip';
+import { Ambience } from './world/ambience';
 import { World } from './world/world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -43,6 +46,8 @@ async function start() {
   const wanted = params.get('dialogue');
   const target = wanted ? findDialogue(params.get('trip') ? [trip] : trips, wanted) : null;
   if (target) trip = target.trip;
+  const immersive = () => trip.id === 'night' && !target && params.get('practice') !== '1';
+  const visitId = 'tenjin-meal';
   let focusDialogue = target ? wanted : null;
   let course: Course = await courseFor(trip.lang);
   const dialogue = new DialogueWindow(course);
@@ -51,18 +56,40 @@ async function start() {
   let near: string | null = null;
   let atExit = false;
   let busy = false;
+  const japaneseCourse = () => trip.lang === 'ja' && trip.id !== 'night';
+  let entry: ReturnType<typeof entrance> = null;
+  let greetedThisVisit = false;
+  let doorLabel = '';
+
+  const ambience = new Ambience($('ambience'));
+  function syncSound() {
+    ambience.play(trip.id === 'night' && !busy && !$('hud-top').classList.contains('hidden')
+      && $('settings').classList.contains('hidden') && $('ending').classList.contains('hidden'));
+  }
+  document.addEventListener('visibilitychange', syncSound);
 
   const npcById = (id: string) => chapter.npcs.find((n) => n.id === id)!;
   const doneCount = (n: NpcDef) => n.dialogues.filter((d) => progress.isDone(d)).length;
   const npcDone = (n: NpcDef) => doneCount(n) === n.dialogues.length;
   const chapterDone = (c: Chapter) => c.npcs.reduce((s, n) => s + doneCount(n), 0);
   const canLeave = (c: Chapter) => (c.toLeave === 'required' ? c.npcs.filter((n) => n.required).every(npcDone) : chapterDone(c) >= c.toLeave);
-  const titleOf = (id: string) => course.dialogueById.get(id)?.dialogue.title ?? id;
+  const titleOf = (id: string) => id === visitId ? '자리 안내부터 주문과 계산까지' : course.dialogueById.get(id)?.dialogue.title ?? id;
 
   const world = new World($('game'), {
+    onSlide: (opening, shop) => ambience.slide(opening, shop),
+    onDoor(label, moving) {
+      doorLabel = label;
+      if (moving) show('toast', false);
+      const button = $<HTMLButtonElement>('door-button');
+      button.textContent = label;
+      button.disabled = moving;
+      updateButtons();
+    },
+    onView: (x, z, yaw) => ambience.position(x, z, yaw),
     onNear(id) {
       near = id;
       updateButtons();
+      if (id && immersive() && !busy && !greetedThisVisit) void talkTo(id);
     },
     onTalk(id) {
       void talkTo(id);
@@ -70,7 +97,7 @@ async function start() {
     onExitZone(inside) {
       atExit = inside;
       updateButtons();
-      if (inside && !canLeave(chapter)) toast(leaveHint());
+      if (inside && !canLeave(chapter) && !japaneseCourse()) toast(leaveHint());
     },
     onExit() {
       void leave();
@@ -142,9 +169,10 @@ async function start() {
     const talk = $<HTMLButtonElement>('talk-button');
     const exit = $<HTMLButtonElement>('exit-button');
     const hide = busy || dialogue.isOpen;
-    show('talk-button', !hide && !!near);
+    show('door-button', !hide && !!doorLabel);
+    show('talk-button', !hide && !!near && !doorLabel);
     if (near) talk.textContent = `💬 ${npcById(near).name}에게 말 걸기`;
-    show('exit-button', !hide && atExit);
+    show('exit-button', !hide && atExit && (!japaneseCourse() || canLeave(chapter)));
     exit.textContent = `${chapter.exit.icon} ${chapter.exit.label}`;
     exit.disabled = !canLeave(chapter);
   }
@@ -166,7 +194,11 @@ async function start() {
         li.textContent = `${ok ? '✓' : n.required ? '●' : '○'} ${n.name} · ${titleOf(d)}`;
         li.title = '눌러서 이 사람에게 가기';
         li.addEventListener('click', () => {
-          if (!busy) world.goTo(n.id);
+          if (!busy) {
+            entry?.open();
+            if (japaneseCourse()) focusDialogue = d;
+            world.goTo(n.id);
+          }
         });
         list.append(li);
         total++;
@@ -180,7 +212,7 @@ async function start() {
     out.title = open ? '눌러서 출구로 가기' : leaveHint();
     out.addEventListener('click', () => {
       if (busy) return;
-      if (canLeave(chapter)) world.goToExit();
+      if (canLeave(chapter)) { entry?.open(); world.goToExit(); }
       else toast(leaveHint());
     });
     list.append(out);
@@ -224,6 +256,8 @@ async function start() {
     busy = true;
     updateButtons();
     world.pause(true);
+    entry?.remove();
+    entry = null;
     const next = trip.chapters[i];
     $('travel-day').textContent = next.day;
     placeName($('travel-local'), next.local, trip.lang);
@@ -235,23 +269,46 @@ async function start() {
     card.classList.remove('out');
     await pause(travel ? 400 : 50);
     index = i;
-    chapter = next;
+    chapter = immersive() ? {
+      ...next, npcs: next.npcs.map(n => ({ ...n, dialogues: [visitId] })),
+    } : next;
     progress.goTo(i);
-    world.load(chapter.build(), chapter.npcs, chapter.party ?? trip.party, trip.me);
+    document.body.classList.toggle('night', trip.id === 'night');
+    document.body.classList.toggle('japan', japaneseCourse());
+    show('turn-around', trip.lang === 'ja');
+    show('ambience', trip.id === 'night' && !!window.AudioContext);
+    greetedThisVisit = false;
+    const place = chapter.build();
+    if (japaneseCourse()) prepareJapan(place,chapter);
+    if (trip.id === 'night' && params.get('view') === 'entrance') {
+      place.start = { x: 0, z: 8.15, facing: Math.PI };
+    }
+    world.load(place, chapter.npcs, chapter.party ?? trip.party, trip.me);
     $('place-day').textContent = chapter.day;
     placeName($('place-local'), chapter.local, trip.lang);
     $('place-ko').textContent = [chapter.ko, chapter.pron].filter(Boolean).join(' · ');
     near = null;
     atExit = false;
     refresh();
-    await pause(2200);
+    const travelDelay = pause(2200);
+    if (japaneseCourse()) {
+      await Promise.race([world.castReady, new Promise(resolve => window.setTimeout(resolve, 3500))]);
+    }
+    await travelDelay;
     card.classList.add('out');
     await pause(450);
     show('travel', false);
     show('hud-top', true);
     show('hint', true);
     busy = false;
-    world.pause(false);
+    if (japaneseCourse() && !(target && !travel)) {
+      entry = entrance(chapter, () => {
+        entry = null;
+        world.pause(false);
+      });
+    }
+    world.pause(!!entry);
+    syncSound();
     updateButtons();
   }
 
@@ -274,35 +331,63 @@ async function start() {
     const next = focusDialogue && n.dialogues.includes(focusDialogue) ? focusDialogue : (n.dialogues.find((d) => !progress.isDone(d)) ?? n.dialogues[0]);
     busy = true;
     world.focus(id);
+    if (trip.lang === 'ja') {
+      $('quests').removeAttribute('open');
+      show('hud-top', false);
+      ambience.play(false);
+    }
     show('hint', false);
     updateButtons();
-    const result = await dialogue.open(next, { name: n.name, pitch: n.pitch });
-    if (result.completed) {
-      const wasOpen = canLeave(chapter);
-      progress.finish(next, result.accuracy);
-      if (next === focusDialogue) focusDialogue = null;
-      if (!wasOpen && canLeave(chapter)) toast(`🎉 이제 “${chapter.exit.label}”로 갈 수 있어요`);
+    if (immersive()) {
+      greetedThisVisit = true;
+      const { visitYatai } = await import('./yatai');
+      const score = await visitYatai(world);
+      if (score !== null) {
+        progress.finish(visitId, score);
+        toast('R로 뒤돌아 문 앞에서 E를 눌러 나가세요.');
+      }
+    } else {
+      const scene = japaneseCourse() ? encounter(chapter,n,next) : null;
+      const result = await dialogue.open(next, {
+        name: n.name, pitch: n.pitch,
+        onLine: scene?.onLine,
+        motion: scene?.motion ?? (trip.id === 'night' ? (state) => world.portraitMotion(state) : undefined),
+      });
+      scene?.close();
+      if (result.completed) {
+        const wasOpen = canLeave(chapter);
+        progress.finish(next, result.accuracy);
+        if (next === focusDialogue) focusDialogue = null;
+        if (trip.id === 'night') {
+          toast(canLeave(chapter) ? '할 일에서 골목을 나가거나 뒤쪽 출구로 걸어가세요.' : '식사를 마쳤어요. E를 눌러 계산해 보세요.');
+        } else if (!wasOpen && canLeave(chapter)) toast(`🎉 이제 “${chapter.exit.label}”로 갈 수 있어요`);
+      }
     }
     world.focus(null);
     busy = false;
+    show('hud-top', true);
+    syncSound();
     show('hint', true);
     refresh();
   }
 
   function showEnding() {
-    const all = trip.chapters.flatMap((c) => c.npcs.flatMap((n) => n.dialogues));
+    const all = immersive() ? [visitId] : trip.chapters.flatMap((c) => c.npcs.flatMap((n) => n.dialogues));
     const done = all.filter((d) => progress.isDone(d));
     const avg = done.length ? Math.round(done.reduce((s, d) => s + (progress.best(d) ?? 0), 0) / done.length) : 0;
     const challenge = trip.lang === 'ja' ? '발음을 가리고' : '영어 문장을 가리고';
     $('ending-stats').textContent = `대화 ${done.length}개를 끝냈어요 · 평균 정확도 ${avg}%. 다음엔 ${challenge}(설정 › 도전 모드) 다시 해 보세요!`;
+    if (immersive()) $('ending-stats').textContent = '자리 안내부터 주문과 계산까지 마쳤어요. 다음에는 다른 메뉴도 주문해 보세요.';
     world.pause(true);
     show('ending', true);
+    syncSound();
   }
 
   // ───────── title, settings, ending ─────────
 
   $('start-button').addEventListener('click', () => {
     show('title', false);
+    if (trip.id === 'night') ambience.play(true);
     void enter(progress.chapter, true);
   });
   $('mic-test').addEventListener('click', async () => {
@@ -361,16 +446,24 @@ async function start() {
     });
     world.pause(true);
     show('settings', true);
+    syncSound();
   });
   $('settings-close').addEventListener('click', () => {
     show('settings', false);
-    world.pause(dialogue.isOpen || busy);
+    world.pause(dialogue.isOpen || busy || !!entry);
+    syncSound();
     refresh();
   });
   $('switch-trip').addEventListener('click', () => {
     show('settings', false);
     show('hud-top', false);
     show('hint', false);
+    entry?.remove();
+    entry = null;
+    document.body.classList.remove('night','japan');
+    show('door-button', false);
+    show('talk-button', false);
+    show('exit-button', false);
     renderTitle();
     show('title', true);
   });
@@ -383,12 +476,18 @@ async function start() {
   $('ending-stay').addEventListener('click', () => {
     show('ending', false);
     world.pause(false);
+    syncSound();
   });
   $('ending-again').addEventListener('click', () => {
     progress.reset();
     show('ending', false);
     void enter(0, true);
   });
+  $('turn-around').addEventListener('click', () => {
+    world.turnAround();
+    $('turn-around').blur();
+  });
+  $('door-button').addEventListener('click', () => world.useDoor());
   $('talk-button').addEventListener('click', () => near && void talkTo(near));
   $('exit-button').addEventListener('click', () => void leave());
 

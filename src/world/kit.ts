@@ -353,6 +353,7 @@ export function car(color: number, p: Placement = {}, kei = false): THREE.Group 
   const L = kei ? 3.1 : 3.8;
   const W = kei ? 1.5 : 1.7;
   const g = group(p);
+  g.userData.vehicle = true;
   g.add(box(W, 0.62, L, color, { y: 0.3, round: 0.18 }));
   const cabinL = kei ? 2.1 : 2.0;
   const cabin = box(W - 0.14, kei ? 0.72 : 0.6, cabinL, color, { y: 0.86, z: kei ? -0.25 : -0.25, round: 0.16 });
@@ -374,6 +375,7 @@ export function car(color: number, p: Placement = {}, kei = false): THREE.Group 
 /** The rental company's shuttle bus, nose toward +x. */
 export function bus(p: Placement = {}): THREE.Group {
   const g = group(p);
+  g.userData.vehicle = true;
   g.add(box(6.4, 2.2, 2.2, 0xf8fafc, { y: 0.35, round: 0.3 }));
   g.add(box(6.0, 0.7, 2.24, glass(0x1e293b, 0.85), { y: 1.35, round: 0.1, shadow: false }));
   g.add(box(6.42, 0.3, 2.22, 0xf97316, { y: 0.75 }));
@@ -406,6 +408,8 @@ export function tree(p: Placement = {}, size = 1, leaf = LEAF[Math.floor(Math.ra
     m.castShadow = true;
     g.add(m);
   }
+  g.userData.treeSlot = 0;
+  g.userData.treeHeight = 3.25 * size;
   return g;
 }
 
@@ -643,6 +647,7 @@ export function suv(color: number, p: Placement = {}): THREE.Group {
   const L = 4.6;
   const W = 1.86;
   const g = group(p);
+  g.userData.vehicle = true;
   const paint = mat(color, { rough: 0.35, metal: 0.4 });
   g.add(box(W, 0.78, L, paint, { y: 0.34, round: 0.2 }));
   g.add(box(W - 0.12, 0.7, 3.0, paint, { y: 1.02, z: -0.35, round: 0.18 }));
@@ -711,30 +716,61 @@ export function cedar(p: Placement = {}, size = 1): THREE.Group {
     cone.castShadow = true;
     g.add(cone);
   }
+  g.userData.treeSlot = 1;
+  g.userData.treeHeight = 5.7 * size;
   return g;
 }
 
 /** A palm tree (seaside), leaning a little. */
 export function palm(p: Placement = {}, size = 1): THREE.Group {
   const g = group(p);
-  let x = 0;
-  let y = 0;
-  for (let i = 0; i < 6; i++) {
-    const seg = cyl(0.13 * size, 0.17 * size, 0.7 * size, 0x9a7b55, {}, 8);
-    seg.position.set(x, y + 0.35 * size, 0);
-    g.add(seg);
-    y += 0.68 * size;
-    x += 0.05 * i * size;
+  const x=.53*size,y=4.08*size;
+  const bark=new THREE.CylinderGeometry(.116*size,.18*size,y,16,96);
+  const pos=bark.attributes.position;
+  const tint=[];
+  for(let i=0;i<pos.count;i++) {
+    const t=pos.getY(i)/y+.5;
+    const ridges=(Math.round(t*96)%3)/2;
+    const radius=1+.053*ridges+.26*Math.exp(-23*t);
+    pos.setXYZ(i,pos.getX(i)*radius+x*t*t,pos.getY(i)+y/2,pos.getZ(i)*radius);
+    const v=.58+.36*ridges+.06*Math.cos(t*71);
+    tint.push(v,v,v);
   }
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.4 * size, 0.04, 1.9 * size), mat(0x3f8f3a, { flat: true }));
-    leaf.geometry.translate(0, 0, 0.95 * size);
-    leaf.position.set(x, y, 0);
-    leaf.rotation.set(0.45, a, 0, 'YXZ');
-    leaf.castShadow = true;
-    g.add(leaf);
+  bark.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));
+  bark.computeVertexNormals();
+  const trunk=new THREE.Mesh(bark,new THREE.MeshStandardMaterial({color:0x947456,vertexColors:true}));
+  trunk.material.userData.japan=true;
+  trunk.castShadow=trunk.receiveShadow=true;
+  g.add(trunk);
+  // Each frond has a curved spine with paired, tapering leaflets.
+  const points:number[]=[], tints:number[]=[];
+  for(let i=0;i<17;i++) {
+    const a=i*2.4, rise=.35+1.85*i/16, span=1.98-.74*i/16;
+    const point=(t:number,side:number)=>{
+      const h=rise*t-1.49*t*t-.56*Math.abs(side);
+      points.push(span*t*Math.sin(a)+side*Math.cos(a),h,span*t*Math.cos(a)-side*Math.sin(a));
+      const light=.56+.32*i/16+.16*Math.sin(i*2+t*8);
+      tints.push(.062*light,.175*light,.029*light);
+    };
+    for(let j=0;j<24;j++) {
+      const t=j/24,u=(j+1)/24;
+      const width=.023+.29*Math.sin(Math.PI*t)**.74;
+      for(const s of [-1,1]) {
+        point(t,-s*.015);point(u,-s*.015);point(u+.064,width*s);
+        point(t,-s*.015);point(u+.064,width*s);point(t+.08,width*s*.96);
+      }
+    }
   }
+  const crown=new THREE.BufferGeometry();
+  crown.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  crown.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));
+  crown.computeVertexNormals();
+  const fronds=new THREE.Mesh(crown,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+  fronds.material.userData.japan=true;
+  fronds.position.set(x,y,0);
+  fronds.scale.setScalar(size);
+  fronds.castShadow=fronds.receiveShadow=true;
+  g.add(fronds);
   g.add(ball(0.22 * size, 0x6b4a2f, { x, y: y - 0.1 }));
   return g;
 }

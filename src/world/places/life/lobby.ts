@@ -30,7 +30,7 @@ export function buildLobby(): Place {
   b.solid(ix + 0.8, 1.5, 6.4, 0.2);
   b.add(sign(1.8, 0.4, [{ text: '面接会場', size: 0.6, color: '#ffffff' }], '#1e3a8a', { x: ix + 0.8, y: 2.3, z: 1.56 }));
   b.block(box(3.4, 0.74, 0.9, 0xf8fafc, { x: ix + 0.6, z: -3.6, round: 0.03 }), ix + 0.6, -3.6, 3.4, 0.9);
-  for (const dx of [-0.8, 0.6, 2.0]) b.add(chairAt(ix + dx, -4.5, 0, 0x1f2937));
+  for (const dx of [-0.8, 0.6, 2.0]) b.add(chairAt(ix + dx, dx===.6 ? -5.12 : -4.5, 0, 0x1f2937));
   for (let i = 0; i < 3; i++) b.add(box(0.3, 0.02, 0.4, 0xf8fafc, { x: ix - 0.4 + i * 1.0, y: 0.75, z: -3.5, shadow: false }));
   b.add(chairAt(ix + 0.6, -1.0, Math.PI, 0x1f2937));
   b.add(group({ x: ix + 3.6, z: -5.6 }, box(1.4, 2.0, 0.3, 0x94a3b8)));
@@ -58,9 +58,9 @@ export function buildLobby(): Place {
     },
     walkers: [
       { look: { shirt: 0xf8fafc, pants: 0x1e293b, tie: 0x1e3a8a, hairStyle: 'bun', hair: 0x1c1917 }, path: [[-5.6, -4.2]], facing: 0 },
-      { look: { shirt: 0x334155, pants: 0x1f2937, tie: 0x7f1d1d, glasses: true }, path: [[ix - 0.8, -4.5]], facing: 0 },
-      { look: { shirt: 0x1f2937, pants: 0x1f2937, tie: 0x0f766e }, path: [[ix + 2.0, -4.5]], facing: 0 },
-      { look: { shirt: 0x1f2937, pants: 0x1f2937, tie: 0x334155, hairStyle: 'short' }, path: [[-6.6, 2.3]], facing: 0 },
+      { look: { shirt: 0x334155, pants: 0x1f2937, tie: 0x7f1d1d, glasses: true }, seat: 0.52, portrait: 30, path: [[ix - 0.8, -4.5]], facing: 0 },
+      { look: { shirt: 0x1f2937, pants: 0x1f2937, tie: 0x0f766e }, seat: 0.52, portrait: 36, path: [[ix + 2.0, -4.5]], facing: 0 },
+      { look: { shirt: 0x1f2937, pants: 0x1f2937, tie: 0x334155, hairStyle: 'short' }, seat: 0.42, portrait: 38, path: [[-6.6, 2.56]], facing: 0 },
     ],
   };
 }

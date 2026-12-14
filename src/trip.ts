@@ -3,6 +3,7 @@
 // turn (dialogue ids from the trip's course: Mylingo's own, or this app's
 // trip lines in content/trip/<lang>.json).
 import type { Lang } from './lang';
+import { night } from './trips/night';
 import { chicago } from './trips/chicago';
 import { fukuoka } from './trips/fukuoka';
 import { english1, english2, english3, english4 } from './trips/english';
@@ -14,6 +15,8 @@ export interface NpcDef {
   /** Also the key of their spot in the place. */
   id: string;
   name: string;
+  /** Index in the Japanese scene atlas. Phone calls have no portrait. */
+  portrait?: number;
   look: Look;
   dialogues: string[];
   /** Must be talked to before moving on. */
@@ -62,6 +65,6 @@ export interface Trip {
   ending: { kicker: string; title: string; stay: string };
 }
 
-export const trips: Trip[] = [fukuoka, chicago, life1, life2, life3, life4, english1, english2, english3, english4];
+export const trips: Trip[] = [fukuoka, chicago, life1, life2, life3, life4, english1, english2, english3, english4, night];
 
 export const tripById = (id: string) => trips.find((t) => t.id === id) ?? trips[0];

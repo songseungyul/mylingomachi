@@ -79,7 +79,7 @@ async function talkTo(id) {
     else {
       // too far to see: pick them in the to-do list, which walks there
       await page.evaluate(() => (document.getElementById('quests').open = true));
-      const items = await page.$$('#quest-list li');
+      const items = await page.$$('#quest-list li:not(.done)');
       for (const li of items) {
         if ((await li.evaluate((e) => e.textContent)).includes(name)) {
           await li.click();
@@ -143,6 +143,7 @@ async function finishDialogue(label) {
 
 async function waitPlace(chapter) {
   await page.waitForFunction((c) => window.__machi?.chapter() === c && document.querySelector('#travel.hidden'), { timeout: 20000, polling: 100 }, chapter);
+  await (await page.$('.jp-entry:not(:disabled)'))?.click();
   await sleep(1200);
 }
 
@@ -197,7 +198,9 @@ try {
   } else {
     await page.setViewport({ width: 1280, height: 800 });
   }
-  await page.goto(url, { waitUntil: 'networkidle0' });
+  const startUrl = new URL(url);
+  if (tripId === 'night') startUrl.searchParams.set('practice', '1');
+  await page.goto(startUrl.href, { waitUntil: 'networkidle0' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForSelector('#title:not(.hidden)', { timeout: 15000 });
@@ -250,6 +253,13 @@ async function everyone() {
     console.log(`${c + 1} place ${c}`);
     await waitPlace(c);
     await shot(`${c + 1}-place`);
+    if (tripId === 'night') {
+      await tap(page.viewport().width / 2, page.viewport().height / 2);
+      await page.waitForFunction(() => document.querySelector('#door-button').textContent.includes('들어가기'));
+      await page.keyboard.down('w');
+      await page.waitForSelector('#talk-button:not(.hidden)');
+      await page.keyboard.up('w');
+    }
     for (let guard = 0; guard < 12; guard++) {
       const [id] = await page.evaluate(() => window.__machi.pending());
       if (!id) break;
@@ -259,6 +269,14 @@ async function everyone() {
     }
     const left = await page.evaluate(() => window.__machi.pending());
     if (left.length) throw new Error(`place ${c}: still to talk to ${left.join(', ')}`);
+    if (tripId === 'night') {
+      await page.keyboard.press('r');
+      await page.keyboard.down('w');
+      await page.waitForSelector('#door-button:not(.hidden):enabled');
+      await page.keyboard.press('e');
+      await page.waitForFunction(() => window.__machi.exitScreen().y > innerHeight * .69);
+      await page.keyboard.up('w');
+    }
     await leave(`place-${c}`);
   }
   console.log(`talked ${talks} times`);

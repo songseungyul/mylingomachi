@@ -17,6 +17,8 @@ function sakura(x: number, z: number, size = 1) {
     m.castShadow = true;
     g.add(m);
   }
+  g.userData.treeSlot = 2;
+  g.userData.treeHeight = 3.5 * size;
   return g;
 }
 

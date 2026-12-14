@@ -23,16 +23,21 @@
         </details>
       </div>
       <div class="hud-right">
+        <button id="turn-around" class="pill hidden" type="button">↶ 뒤돌기 (R)</button>
+        <button id="ambience" class="pill hidden" type="button" aria-pressed="false">환경음 켜기</button>
         <button id="settings-button" class="pill icon" type="button" aria-label="설정">⚙️</button>
       </div>
     </header>
 
     <div id="hint" class="hud hint hidden">
+      <span class="jp-touch">바닥을 눌러 이동 · 드래그로 회전 · 사람을 눌러 대화</span>
+      <span class="night-keys">WASD 이동 · ← → 또는 드래그로 회전 · R 뒤돌기 · E 문 열기 / 대화</span>
       <span class="for-keys">방향키·WASD 또는 바닥을 눌러 이동 · 사람을 누르거나 가까이에서 <b>Space</b>로 말 걸기</span>
       <span class="for-touch">가고 싶은 곳이나 사람을 눌러요</span>
       <span id="hint-target" class="hint-target"></span>
     </div>
     <div class="action-bar">
+      <button id="door-button" class="talk-button hidden" type="button"></button>
       <button id="talk-button" class="talk-button hidden" type="button">💬 말 걸기</button>
       <button id="exit-button" class="exit-button hidden" type="button"></button>
     </div>

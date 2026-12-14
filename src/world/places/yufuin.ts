@@ -32,8 +32,8 @@ export function buildYufuin(): Place {
   b.add(oval(11.6, 6.1, 0x7c6a4f, { x: -9, z: -10.5 }, 0.006));
   const mist: THREE.Mesh[] = [];
   for (let i = 0; i < 5; i++) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), mat(0xf1f5f9, { opacity: 0.22 }));
-    m.scale.set(1.6, 0.25, 0.8);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(2.2, 24, 12), mat(0xf1f5f9, { opacity: 0.052 }));
+    m.scale.set(1.9, 0.12, 0.9);
     m.position.set(-15 + i * 3, 0.5, -10 - (i % 2) * 1.6);
     mist.push(m);
     b.add(m);

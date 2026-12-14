@@ -29,7 +29,7 @@ export function buildOffice(rain = false): Place {
     b.add(box(6.8, 0.36, 0.04, 0xcbd5e1, { x: -1.85, y: 0.78, z: row, shadow: false }));
   }
   // the manager's desk facing the rows
-  officeDesk(b, 6.4, -4.6, Math.PI, 0x8b5a2b);
+  officeDesk(b, 6.4, -4.6, Math.PI, 0x8b5a2b, false);
   b.add(sign(1.0, 0.3, [{ text: '部長', size: 0.7, color: '#1e293b' }], '#f8fafc', { x: 6.4, y: 0.78, z: -4.2 }));
   shelf(b, 9.6, -6.0, 1.8, 2.0, 0x94a3b8, [0x1d4ed8, 0xf8fafc, 0x0f766e, 0xdc2626]);
 
@@ -114,9 +114,9 @@ export function buildOffice(rain = false): Place {
       exposure: 1.05,
     },
     walkers: [
-      { look: { shirt: 0xf8fafc, pants: 0x1f2937, tie: 0x7f1d1d, hairStyle: 'short' }, path: [[-4.4, -4.15]], facing: 0 },
-      { look: { shirt: 0xfce7f3, pants: 0x334155, hairStyle: 'bob', hair: 0x3b2417 }, path: [[-1.0, -1.65]], facing: Math.PI },
-      { look: { shirt: 0xe0f2fe, pants: 0x1e293b, hairStyle: 'long', hair: 0x1c1917 }, path: [[-2.7, 2.35]], facing: Math.PI },
+      { look: { shirt: 0xf8fafc, pants: 0x1f2937, tie: 0x7f1d1d, hairStyle: 'short' }, seat: 0.54, portrait: 30, path: [[-4.4, -4.15]], facing: 0 },
+      { look: { shirt: 0xfce7f3, pants: 0x334155, hairStyle: 'bob', hair: 0x3b2417 }, seat: 0.54, portrait: 27, path: [[-1.0, -1.65]], facing: Math.PI },
+      { look: { shirt: 0xe0f2fe, pants: 0x1e293b, hairStyle: 'long', hair: 0x1c1917 }, seat: 0.54, portrait: 35, path: [[-2.7, 2.35]], facing: Math.PI },
       { look: { shirt: 0x334155, pants: 0x1f2937, tie: 0x1d4ed8, glasses: true }, path: [[-6.6, 5.0], [3.6, 5.0], [3.6, -1.0]], speed: 1.0 },
     ],
     update,

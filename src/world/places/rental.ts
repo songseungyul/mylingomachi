@@ -76,7 +76,7 @@ export function buildRental(): Place {
     root: b.root,
     colliders: b.colliders,
     bounds: { x1: -17.5, z1: -11.5, x2: 17.5, z2: 9.6 },
-    start: { x: -5.4, z: 6.6, facing: Math.PI },
+    start: { x: -10.4, z: 6.6, facing: Math.PI },
     spots: {
       counter: { x: 0, z: -5.4, facing: 0 },
       handover: { x: 11.3, z: 0.6, facing: 0.4 },

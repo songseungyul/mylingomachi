@@ -24,6 +24,7 @@ const fast = () => (window as unknown as { __machiFast?: boolean }).__machiFast 
 
 export interface Voice {
   slow?: boolean;
+  onStart?: () => void;
   /** 0.5-1.5; gives each person their own voice. */
   pitch?: number;
 }
@@ -32,7 +33,10 @@ export interface Voice {
 export function speak(text: string, voice: Voice = {}): Promise<void> {
   if (!canSpeak() || !text) return Promise.resolve();
   speechSynthesis.cancel();
-  if (fast()) return new Promise((r) => setTimeout(r, 30));
+  if (fast()) {
+    voice.onStart?.();
+    return new Promise((r) => setTimeout(r, 30));
+  }
   const tag = speechTag();
   if (!voiceFor.has(tag)) voiceFor.set(tag, pickVoice(tag));
   const chosen = voiceFor.get(tag);
@@ -48,6 +52,7 @@ export function speak(text: string, voice: Voice = {}): Promise<void> {
     };
     // some browsers never fire "end"; never wait longer than the text needs
     const timer = setTimeout(done, 1500 + text.length * (tag === 'ja-JP' ? 250 : 110));
+    u.onstart = () => voice.onStart?.();
     u.onend = done;
     u.onerror = done;
     speechSynthesis.speak(u);

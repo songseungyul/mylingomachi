@@ -1,0 +1,91 @@
+.jp-touch { display:none; }
+@media (pointer:coarse), (max-width:600px) {
+  .japan .hint:not(.targeting) .jp-touch { display:block; }
+  .japan .hint:not(.targeting) span.night-keys { display:none; }
+}
+.japan canvas { touch-action:none; cursor:grab; }
+.japan .hint .for-keys, .japan .hint .for-touch,
+body:has(.jp-entry) :is(.npc-tag,.exit-tag,.hint,.action-bar) { display:none; }
+.japan .hint:not(.targeting) .night-keys { display:block; }
+.japan .hint { max-width:94vw; white-space:normal; text-align:center; }
+.japan .exit-tag.locked { display:none; }
+.japan .npc-tag { font-size:13px; padding:4px 9px; }
+.japan .npc-tag.next {
+  animation:none;
+  background:rgba(26,22,19,.82);
+  box-shadow:0 1px 5px #0003;
+}
+.japan .npc-tag.next .tag-icon { background:#ffc875; }
+.jp-entry {
+  position:fixed; inset:0; z-index:8; width:100%; height:100%;
+  background:#211d19; border:none; padding:0; overflow:hidden; cursor:pointer;
+}
+.jp-entry i {
+  position:absolute; width:max(102vw,102dvh); aspect-ratio:1; left:50%; top:50%;
+  transform:translate(-50%,-50%); clip-path:inset(0 50% 0 0);
+  transition:transform .72s cubic-bezier(.4,0,.25,1);
+}
+.jp-entry i+i { clip-path:inset(0 0 0 50%); }
+.jp-entry span {
+  position:absolute; top:65%; left:50%; transform:translate(-50%,-50%); color:#fff4cd;
+  border:1px solid #ffffff55; padding:14px 24px; border-radius:16px; font-size:15px;
+  background:#1a140fd9; white-space:nowrap; backdrop-filter:blur(9px);
+}
+.jp-entry b { display:block; color:white; font-size:22px; margin-bottom:6px; }
+.jp-entry.opening { background:transparent; opacity:1; pointer-events:none; }
+.jp-entry.opening span { display:none; }
+.jp-entry.opening i { transform:translate(-101%,-50%); }
+.jp-entry.opening i+i { transform:translate(1%,-50%); }
+.jp-stage {
+  position:fixed; inset:0; z-index:29; overflow:hidden; background:#211d19;
+  container-type:size; animation:jp-fade .22s ease-out;
+}
+@keyframes jp-fade { from { opacity:0; } }
+.jp-frame {
+  position:absolute; top:0; left:50%; width:max(100cqh,min(100cqw,128cqh));
+  transform:translateX(-50%); aspect-ratio:1; overflow:hidden;
+}
+.jp-frame div { position:absolute; inset:-1.1%; }
+.jp-blur { width:max(105cqw,105cqh); filter:blur(22px) brightness(.6); }
+.jp-status,.jp-prop span {
+  position:absolute; left:16px; top:max(16px,env(safe-area-inset-top)); background:#15181dcc; color:white;
+  border-radius:24px; padding:7px 14px; font-size:13px; font-weight:600; white-space:nowrap;
+}
+.jp-status::before {
+  content:''; display:inline-block; margin-right:8px; width:8px; height:8px;
+  background:#ffcc80; border-radius:50%;
+}
+[data-motion=speak] .jp-status::before { background:#6ee7b7; box-shadow:0 0 9px #6ee7b7; }
+.jp-call { background:radial-gradient(ellipse at top,#39566c,#101c29); display:grid; place-items:center; color:white; }
+.jp-call i { display:grid; place-items:center; width:22cqmin; height:22cqmin; border-radius:50%;
+  background:#166353; font:normal 10cqmin sans-serif; margin:0 auto 4cqmin; transition:box-shadow .25s; }
+.jp-call[data-motion=speak] i { box-shadow:0 0 0 2cqmin #82ffd52b,0 0 0 4cqmin #82ffd515; }
+.jp-prop {
+  position:absolute; right:14px; bottom:14px; width:clamp(104px,25cqmin,200px); aspect-ratio:1;
+  background:none; border:0; padding:0; cursor:zoom-in; transition:width .28s;
+}
+.jp-stage:not(.has-item) .jp-prop { display:none; }
+.jp-prop i { display:block; border-radius:16px; background-color:#fffaf0ed; position:absolute; inset:0 0 20%; filter:drop-shadow(0 6px 7px #10090199); }
+.jp-prop span { left:50%; top:auto; bottom:0; transform:translateX(-50%); font-size:12px; }
+.jp-prop.inspect { width:75cqmin; cursor:zoom-out; }
+@media (min-width:900px) {
+  .jp-stage { right:476px; }
+  .japan .dialogue { top:0; right:0; bottom:0; width:476px; background:#211d19; padding:12px; }
+  .japan .dialogue-card { border-radius:15px; }
+}
+@media (max-width:899px) {
+  .jp-stage { bottom:59dvh; }
+  .japan .dialogue { height:59dvh; background:#211d19; }
+  .japan .dialogue-card { width:100%; border-radius:16px 16px 0 0; }
+  .japan .dialogue-head { padding:8px 14px; }
+  .japan .dlg-panel { padding:8px 14px; }
+  .jp-status { font-size:11px; left:8px; padding:5px 8px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .jp-prop { animation:jp-receive .55s ease-out; }
+  @keyframes jp-receive { from { opacity:0; transform:translateY(45px); } }
+}
+@media (prefers-reduced-motion:reduce) {
+  .jp-entry i,.jp-prop { transition:none; }
+  .jp-stage { animation:none; }
+}

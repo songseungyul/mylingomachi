@@ -36,9 +36,9 @@ export function buildSushi(): Place {
   // entrance: blue noren like the photo, the shop's vertical sign, a register
   b.add(box(0.2, 2.6, 0.2, dark, { x: -10.4, z: 6.1 }), box(0.2, 2.6, 0.2, dark, { x: -6.2, z: 6.1 }), box(4.4, 0.24, 0.3, dark, { x: -8.3, y: 2.5, z: 6.1 }));
   b.add(noren(3.6, 0x1e3a8a, '綾月寿司', { x: -8.3, y: 2.45, z: 6.2 }));
-  b.add(sign(0.9, 3.0, [...'綾月寿司'].map((ch) => ({ text: ch, size: 0.17 })), '#1d4ed8', { x: -9.6, y: 0.4, z: -6.98 }, '#ffffff'));
+  b.add(sign(0.9, 3.0, [...'綾月寿司'].map((ch) => ({ text: ch, size: 0.17 })), '#1d4ed8', { x: -7.65, y: 0.4, z: -6.98 }, '#ffffff'));
   b.block(box(1.6, 1.0, 0.8, dark, { x: -7.6, z: 1.6, round: 0.05 }), -7.6, 1.6, 1.6, 0.8);
-  b.add(box(0.5, 0.36, 0.3, 0x111827, { x: -7.9, y: 1.0, z: 1.6 }), box(0.3, 0.3, 0.3, 0xd4a017, { x: -7.2, y: 1.0, z: 1.6 }));
+  b.add(box(0.5, 0.36, 0.3, 0x111827, { x: -7.9, y: 1.0, z: 1.6 }), box(0.3, 0.3, 0.3, 0x57412e, { x: -7.2, y: 1.0, z: 1.55, round: .025 }));
   b.block(pottedPlant({ x: -9.6, z: 4.6 }), -9.6, 4.6, 0.7, 0.7);
 
   // the counter with a moving belt of plates, stools in front, the chef's side behind
@@ -49,15 +49,23 @@ export function buildSushi(): Place {
   b.add(box(5, 0.36, 0.5, glass(0xe0f2fe, 0.5), { x: 0.5, y: 1.06, z: CZ - 0.3, shadow: false })); // neta case
   const plates: THREE.Group[] = [];
   const plateColors = [0xdc2626, 0x1d4ed8, 0xfacc15, 0xf8fafc, 0x16a34a];
-  const fish = [0xef4444, 0xfb923c, 0xf8fafc, 0xfde047, 0xfca5a5];
+  const fish = [0xb43c37, 0xec7846, 0xeee2cc, 0xe6b646, 0xd98370];
+  function nigiri(x:number, colour:number) {
+    const rice=box(.076,.042,.138,0xf3e8d5,{y:.024,x,round:.021});
+    const slice=box(.081,.023,.163,colour,{y:.061,x,round:.011});
+    const pos=slice.geometry.attributes.position;
+    for(let k=0;k<pos.count;k++) pos.setY(k,pos.getY(k)-.021*(pos.getZ(k)/.082)**4);
+    slice.geometry.computeVertexNormals();
+    const pair=group({ry:-.16},rice,slice);
+    return pair;
+  }
   for (let i = 0; i < 16; i++) {
     const p = group(
-      { y: 1.1, z: CZ + 0.1 },
-      cyl(0.15, 0.13, 0.03, plateColors[i % plateColors.length], {}, 14),
-      box(0.18, 0.06, 0.09, 0xfafaf9, { y: 0.03, x: -0.06, round: 0.03 }),
-      box(0.2, 0.03, 0.1, fish[i % fish.length], { y: 0.09, x: -0.06 }),
-      box(0.18, 0.06, 0.09, 0xfafaf9, { y: 0.03, x: 0.07, round: 0.03 }),
-      box(0.2, 0.03, 0.1, fish[(i + 2) % fish.length], { y: 0.09, x: 0.07 }),
+      { y: 1.12, z: CZ + 0.1 },
+      cyl(0.15, 0.11, 0.025, plateColors[i % plateColors.length], {}, 36),
+      cyl(0.135, 0.133, 0.003, 0xfffaf0, {y:.024}, 36),
+      nigiri(-.05,fish[i % fish.length]),
+      nigiri(.05,fish[(i + 2) % fish.length]),
     );
     plates.push(p);
     b.add(p);
@@ -100,6 +108,7 @@ export function buildSushi(): Place {
   b.add(warm);
 
   return {
+    castAtlas: './japan/sushi-cast.webp',
     root: b.root,
     colliders: b.colliders,
     bounds: { x1: -10.1, z1: -6.9, x2: 10.1, z2: 5.8 },

@@ -63,9 +63,9 @@ export function buildClinic(): Place {
     },
     walkers: [
       { look: { shirt: 0xf8fafc, pants: 0xf8fafc, hairStyle: 'bun', hair: 0x1c1917 }, path: [[-6.4, -5.0]], facing: 0 },
-      { look: { shirt: 0x6b7280, pants: 0x334155, hairStyle: 'short', hair: 0xd6d3d1 }, path: [[-7.4, 0.4]], facing: Math.PI },
-      { look: { shirt: 0xfde047, pants: 0x1d4ed8, hairStyle: 'short', scale: 0.7 }, path: [[-6.2, 2.2]], facing: Math.PI },
-      { look: { shirt: 0xf472b6, pants: 0x334155, hairStyle: 'long' }, path: [[-8.0, 2.2]], facing: Math.PI },
+      { look: { shirt: 0x6b7280, pants: 0x334155, hairStyle: 'short', hair: 0xd6d3d1 }, seat: 0.52, portrait: 27, path: [[-7.4, 0.4]], facing: Math.PI },
+      { look: { shirt: 0xfde047, pants: 0x1d4ed8, hairStyle: 'short', scale: 0.7 }, seat: 0.52, portrait: 30, path: [[-6.2, 2.2]], facing: Math.PI },
+      { look: { shirt: 0xf472b6, pants: 0x334155, hairStyle: 'long' }, seat: 0.52, portrait: 35, path: [[-8.0, 2.2]], facing: Math.PI },
     ],
   };
 }

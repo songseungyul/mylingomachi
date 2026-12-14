@@ -18,7 +18,11 @@ export interface DialogueResult {
   accuracy: number;
 }
 
+export type SpeakerMotion = 'speak' | 'listen' | 'bow';
+
 export interface Speaker {
+  onLine?: (index: number) => void;
+  motion?: (state: SpeakerMotion) => void;
   name: string;
   pitch?: number;
 }
@@ -102,21 +106,35 @@ export class DialogueWindow {
     this.resolve = null;
   }
 
+  private async speakOther(text: string) {
+    const speaker = this.speaker;
+    await speak(text, {
+      pitch: speaker.pitch,
+      onStart: () => {
+        if (!this.closed && this.speaker === speaker) speaker.motion?.('speak');
+      },
+    });
+  }
+
   private async run(dialogue: Dialogue, unitItems: Item[]) {
     let turns = 0;
     let right = 0;
     let spoken = 0;
-    const voice = { pitch: this.speaker.pitch };
-    for (let i = 0; i < dialogue.lines.length && !this.closed; i++) {
+    const session = this.speaker;
+    for (let i = 0; i < dialogue.lines.length && !this.closed && this.speaker === session; i++) {
+      session.onLine?.(i);
       const line = dialogue.lines[i];
       const item = this.course.lineItem(dialogue, i);
       if (line.speaker === 'other') {
         this.addBubble(item, false);
         this.panel.replaceChildren(el('div', 'dlg-wait', `🔈 ${this.speaker.name}의 말을 들어 보세요…`));
-        await speak(item.tts, voice);
+        await this.speakOther(item.tts);
+        if (this.closed || session !== this.speaker) return;
+        session.motion?.('listen');
         await pause(300);
         continue;
       }
+      session.motion?.('listen');
       const result = await this.myTurn(item, () => shuffle([item, ...distractors(this.course, item, 3, unitItems, line.avoid ?? [])]));
       if (this.closed) return;
       turns++;
@@ -129,7 +147,8 @@ export class DialogueWindow {
       if (result.how !== 'spoken') await speak(item.tts);
       await pause(250);
     }
-    if (this.closed) return;
+    if (this.closed || session !== this.speaker) return;
+    session.motion?.('bow');
     const accuracy = turns === 0 ? 100 : Math.round((100 * right) / turns);
     this.showSummary(accuracy, spoken, turns);
   }
@@ -202,6 +221,7 @@ export class DialogueWindow {
       if (listening || this.closed) return;
       listening = true;
       stopSpeaking();
+      this.speaker.motion?.('listen');
       mic.classList.add('on');
       mic.textContent = '〰️';
       status.className = 'mic-status';
@@ -340,7 +360,12 @@ export class DialogueWindow {
       h.lang = lang();
       bubble.append(h);
     }
-    bubble.addEventListener('click', () => void speak(item.tts, me ? {} : { pitch: this.speaker.pitch }));
+    bubble.addEventListener('click', async () => {
+      if (me) return speak(item.tts);
+      const speaker = this.speaker;
+      await this.speakOther(item.tts);
+      if (!this.closed && this.speaker === speaker) speaker.motion?.('listen');
+    });
     if (!me) row.append(el('div', 'avatar', '🙂'));
     row.append(bubble);
     this.log.append(row);

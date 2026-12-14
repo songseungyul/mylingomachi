@@ -1,0 +1,57 @@
+.yatai {
+  position: fixed; inset: 0; z-index: 31; color: white; font-size: 14px;
+  background: linear-gradient(#100b0955, transparent 18%, transparent 48%, #0c070550 62%, #0b0706ee 100%);
+}
+.yatai button {
+  border: 1px solid #ffffff45; padding: 8px 14px; border-radius: 24px;
+  background: #17110ee0; font-size: 14px; font-weight: 600;
+}
+.yatai button:disabled { opacity: .6; cursor: default; }
+.yatai button:hover:not(:disabled), .yatai button[aria-pressed=true] { background: #77351d; }
+.yt-top, .yt-controls, .yt-options, .yt-tray, .yt-menu header, .yt-menu footer, .yt-menu div {
+  display: flex; align-items: center; gap: 8px;
+}
+.yt-top { padding: 18px; text-shadow: 0 1px 5px black; }
+.yt-top span { margin-right: auto; font-family: var(--ja); font-weight: 700; }
+.yt-bottom {
+  position: absolute; inset: auto 0 max(20px,env(safe-area-inset-bottom)); text-align: center;
+  padding: 0 9px; text-shadow: 0 2px 5px #000,0 1px 12px #000,0 1px 2px #000;
+}
+.yt-sub { font-size: clamp(20px,2vw,29px); line-height: 1.4; font-weight: 700; text-wrap: balance; }
+.yt-ko { font-size: 16px; margin-top: 4px; }
+.yt-status { min-height: 22px; margin: 8px 0; color: #ffe4b7; }
+.yt-controls, .yt-options { justify-content: center; flex-wrap: wrap; }
+.yt-options:not(:empty) { margin-top: 8px; }
+.yatai .yt-mic, .yt-options button { background: #ffdeb0; color: #301f16; text-shadow: none; }
+.yatai .yt-mic:hover:not(:disabled), .yt-options button:hover { background: #ffbc71; }
+.yt-example, .yt-bill, .yt-review { font-size: 16px; margin: 9px 0; color: #ffe2ac; font-weight: 700; }
+.yt-bill span { white-space: nowrap; }
+.yatai .yt-sign { position:absolute; right: 9%; top: 33%; border: 2px solid #c58444; background: #ffebc6; border-radius: 4px; color: #451e09; font-weight: bold; box-shadow: 0 6px 22px #0008; }
+.yatai .yt-sign:hover:not(:disabled) { background: #ffd090; }
+.yt-menu {
+  position:absolute; z-index: 5; top: 9%; right: 2%; width:min(345px,96vw); max-height:85%;
+  overflow-y:auto; background: #fff3d9; color: #402618; padding: 12px 16px;
+  box-shadow: 0 10px 40px #0009; border: 4px double #8f6039; border-radius: 6px;
+}
+.yt-menu header, .yt-menu footer { justify-content:space-between; font-weight:700; padding: 6px 0; }
+.yt-menu header { font-family:var(--ja); font-size:21px; color:#872e1e; }
+.yt-menu div { border-top:1px solid #6a48252b; padding: 7px 0; font-weight:700; }
+.yt-menu button { background:#512d1c; color:white; padding:6px 9px; }
+.yt-menu small { display:block; font: 12px var(--ko); margin-top:4px; }
+.yt-menu span { flex:1; }
+.yt-food { display:block; width: 52px; aspect-ratio:1; background:url('/dishes.png') 0 0/300% 200%; }
+.yt-food.f1 { background-position:50% 0; }
+.yt-food.f2 { background-position:100% 0; }
+.yt-food.f3 { background-position:0 100%; }
+.yt-food.f4 { background-position:50% 100%; }
+.yt-tray { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.yatai .yt-eat { position:absolute; top:12%; left:50%; transform:translateX(-50%); white-space:nowrap; color:#ffe3bd; }
+@media(max-width:750px),(max-height:660px) {
+  .yt-top { padding:9px; }
+  .yatai button { font-size:12px; padding:8px; }
+  .yt-controls,.yt-options { gap:4px; }
+  .yt-bottom { bottom:max(10px,env(safe-area-inset-bottom)); }
+  .yt-menu { top:6%; max-height:90%; }
+  .yt-bill { font-size:14px; }
+  .yatai .yt-sign { top:42%; right:4%; }
+}

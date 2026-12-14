@@ -33,6 +33,8 @@ function maple(x: number, z: number, size = 1) {
     m.castShadow = true;
     g.add(m);
   }
+  g.userData.treeSlot = 3;
+  g.userData.treeHeight = 3.3 * size;
   return g;
 }
 

@@ -2,7 +2,7 @@
 // a cut-away room shell, tables and chairs, office desks, shelves, a clock.
 // Rooms face the camera (+z): a full back wall, low side and front walls.
 import * as THREE from 'three';
-import { box, cyl, glass, glow, ground, group, mat, sign, type Placement } from '../../kit';
+import { box, cyl, glass, glow, ground, group, sign, type Placement } from '../../kit';
 import type { Builder } from '../../place';
 
 export interface RoomOptions {
@@ -62,13 +62,50 @@ export function chairAt(x: number, z: number, ry: number, color = 0x7c522b) {
   return group({ x, z, ry }, box(0.46, 0.08, 0.46, color, { y: 0.44, round: 0.03 }), box(0.46, 0.5, 0.06, color, { y: 0.5, z: -0.2 }), box(0.06, 0.44, 0.06, 0x374151, { x: -0.18, z: 0.18 }), box(0.06, 0.44, 0.06, 0x374151, { x: 0.18, z: 0.18 }));
 }
 
+// Share the three small screen layouts within each office.
+const monitors=new WeakMap<Builder,Map<number,THREE.MeshBasicMaterial>>();
+function desktop(b:Builder,layout:number) {
+  const cache=monitors.get(b) ?? new Map<number,THREE.MeshBasicMaterial>();
+  monitors.set(b,cache);
+  if(cache.has(layout)) return cache.get(layout)!;
+  const canvas=document.createElement('canvas');
+  canvas.width=320;
+  canvas.height=176;
+  const ctx=canvas.getContext('2d')!;
+  const bg=ctx.createLinearGradient(0,0,320,176);
+  bg.addColorStop(0,'#243747');
+  bg.addColorStop(1,'#527b89');
+  ctx.fillStyle=bg;
+  ctx.fillRect(0,0,320,176);
+  if(layout!==2) {
+    ctx.translate(17+layout*23,11);
+    ctx.fillStyle='#cfd8dd';
+    ctx.fillRect(0,0,252,143);
+    ctx.fillStyle=layout ? '#2d6156' : '#305574';
+    ctx.fillRect(0,0,252,13);
+    ctx.fillRect(0,13,45,130);
+    for(let i=0;i<10;i++) {
+      ctx.fillStyle='#94afb6';
+      ctx.fillRect(6,24+i*10,27,3);
+      ctx.fillStyle='#778995';
+      for(let j=0;j<4;j++) ctx.fillRect(53+j*49,27+i*11,14+(i*7+j*5)%26,3);
+    }
+  }
+  const map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.SRGBColorSpace;
+  const screen=new THREE.MeshBasicMaterial({map});
+  screen.userData.japan=true;
+  cache.set(layout,screen);
+  return screen;
+}
+
 /** An office desk with a monitor and a chair (the sitter faces -z, toward ry=π). */
-export function officeDesk(b: Builder, x: number, z: number, ry = 0, top = 0xe7e5e4) {
+export function officeDesk(b: Builder, x: number, z: number, ry = 0, top = 0xe7e5e4, chair = true) {
   const g = group({ x, z, ry });
   g.add(box(1.6, 0.06, 0.8, top, { y: 0.72 }), box(0.06, 0.72, 0.7, 0x9ca3af, { x: -0.74 }), box(0.06, 0.72, 0.7, 0x9ca3af, { x: 0.74 }));
-  g.add(box(0.7, 0.42, 0.04, 0x111827, { y: 0.98, z: -0.2, round: 0.02 }), box(0.62, 0.34, 0.02, glow(0x93c5fd, 0.6), { y: 1.02, z: -0.175, shadow: false }), box(0.08, 0.2, 0.08, 0x374151, { y: 0.78, z: -0.22 }));
+  g.add(box(0.7, 0.42, 0.04, 0x111827, { y: 0.98, z: -0.2, round: 0.02 }), box(0.65, 0.36, 0.006, desktop(b,Math.abs(Math.round(3*x+z))%3), { y: 1.01, z: -0.178, shadow: false }), box(0.08, 0.2, 0.08, 0x374151, { y: 0.78, z: -0.22 }));
   g.add(box(0.5, 0.03, 0.18, 0x374151, { y: 0.78, z: 0.1 }), box(0.3, 0.06, 0.22, 0xf8fafc, { x: 0.5, y: 0.78, z: 0.05 }));
-  g.add(cyl(0.26, 0.26, 0.08, 0x1f2937, { y: 0.46, z: 0.75 }, 12), box(0.5, 0.5, 0.07, 0x1f2937, { y: 0.56, z: 0.98, round: 0.03 }), cyl(0.04, 0.04, 0.42, 0x6b7280, { z: 0.75 }, 6));
+  if (chair) g.add(cyl(0.26, 0.26, 0.08, 0x1f2937, { y: 0.46, z: 0.75 }, 24), box(0.5, 0.5, 0.07, 0x1f2937, { y: 0.56, z: 0.98, round: 0.03 }), cyl(0.04, 0.04, 0.46, 0x6b7280, { z: 0.75 }, 12), cyl(.18,.22,.04,0x303339,{z:.75},24));
   b.block(g, x, z, Math.abs(Math.cos(ry)) > 0.5 ? 1.6 : 0.8, Math.abs(Math.cos(ry)) > 0.5 ? 0.8 : 1.6);
 }
 
@@ -113,13 +150,35 @@ export function sofa(x: number, z: number, color: number, ry = 0, w = 2.2) {
 
 /** A potted ficus-like plant, a bit bigger than kit's pottedPlant. */
 export function bigPlant(x: number, z: number) {
-  const g = group({ x, z }, cyl(0.28, 0.22, 0.55, 0xf8fafc, {}, 12), cyl(0.04, 0.05, 0.9, 0x6b4a2f, { y: 0.5 }, 6));
-  for (const [dx, dy, dz, r] of [
-    [0, 1.55, 0, 0.42],
-    [0.22, 1.3, 0.1, 0.32],
-    [-0.2, 1.25, -0.1, 0.34],
-  ])
-    g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat(0x3f8f46, { flat: true })).translateX(dx).translateY(dy).translateZ(dz));
+  const g=group({x,z},cyl(.28,.22,.55,0xddd7ca,{},36),
+    cyl(.258,.258,.008,0x342114,{y:.55},36),cyl(.012,.032,1.16,0x694a32,{y:.55},12));
+  // Curved blades with a raised centre vein. One mesh for the whole crown.
+  const vertices:number[]=[], colors:number[]=[], faces:number[]=[];
+  for(let i=0;i<46;i++) {
+    const t=i/45, a=i*2.4+x+z, length=.41+.095*Math.sin(9*i)-.16*t*t;
+    const color=new THREE.Color(i%3===0 ? 0x607b34 : 0x355d29);
+    for(let j=0;j<=10;j++) {
+      const u=j/10, radius=.013+length*u;
+      const w=.005+.079*Math.sin(Math.PI*u)**.78;
+      for(let k=-1;k<=1;k++) {
+        const y=.85+.85*t+(.16+.31*t)*u-.32*u*u-.33*Math.abs(k)*w;
+        vertices.push(radius*Math.sin(a)+k*w*Math.cos(a),y,radius*Math.cos(a)-k*w*Math.sin(a));
+        const l=(.63+.44*t+.18*u)*(k===0?1.28:1);
+        colors.push(l*color.r,l*color.g,l*color.b);
+        const n=vertices.length/3-1;
+        if(j && k>-1) faces.push(n-4,n-1,n,n,n-3,n-4);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(faces);
+  geo.computeVertexNormals();
+  const leaves=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.53}));
+  leaves.material.userData.japan=true;
+  leaves.castShadow=leaves.receiveShadow=true;
+  g.add(leaves);
   return g;
 }
 

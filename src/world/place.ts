@@ -28,6 +28,9 @@ export interface Env {
 
 /** Someone walking back and forth to make the place feel alive (no talking). */
 export interface Walker {
+  /** Cushion height in metres for a stationary visitor. */
+  seat?: number;
+  portrait?: number;
   look: import('./kit').Look;
   path: [number, number][];
   speed?: number;
@@ -37,6 +40,8 @@ export interface Walker {
 }
 
 export interface Place {
+  castAtlas?: string;
+  roomLight?: (material: THREE.Material) => void;
   root: THREE.Group;
   colliders: Rect[];
   bounds: Rect;
@@ -48,6 +53,13 @@ export interface Place {
   walkers: Walker[];
   /** Aim the camera this far ahead (toward -z) of you, to keep a tall landmark in view. */
   cameraAhead?: number;
+  firstPerson?: boolean;
+  exitDoor?: THREE.Mesh;
+  shopDoor?: ReturnType<typeof import('./places/ramen').ramenShop>;
+  updateEntrance?: ReturnType<typeof import('./places/arrival').restaurant>;
+  /** People already pictured on the scenery retain their interaction targets. */
+  picturedNpcs?: string[];
+  portrait?: ReturnType<typeof import('./chef').createChef>;
   /** Per-frame animation of the place itself (moving belts, flickering signs). */
   update?: (t: number, dt: number) => void;
 }

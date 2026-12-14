@@ -53,7 +53,7 @@ export function buildIzakaya(): Place {
   // the counter: stools in front, glass fish case on top, the cook's side behind
   b.block(box(14, 1.05, 0.9, counterWood, { x: -1, z: -1.6, round: 0.04 }), -1, -1.6, 14, 0.9);
   b.add(box(14.2, 0.08, 1.05, 0x8a5a35, { x: -1, y: 1.05, z: -1.6 }));
-  b.add(box(5, 0.42, 0.5, glass(0xe0f2fe, 0.45), { x: -2, y: 1.12, z: -1.85, shadow: false }));
+  b.add(box(5, 0.245, 0.5, glass(0xe0f2fe, 0.45), { x: -2, y: 1.12, z: -1.85, shadow: false }));
   for (let i = 0; i < 9; i++) b.add(box(0.36, 0.06, 0.18, [0xef4444, 0xfb923c, 0xf8fafc, 0x93c5fd][i % 4], { x: -4.2 + i * 0.5, y: 1.16, z: -1.85, round: 0.03, shadow: false }));
   for (let x = -6.6; x <= 4.6; x += 1.4) b.add(cyl(0.22, 0.2, 0.72, 0x2b1d12, { x, z: -0.6 }, 12));
   // things on the counter: beer mugs, bottles, small plates

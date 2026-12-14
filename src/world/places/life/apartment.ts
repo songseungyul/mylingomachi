@@ -119,7 +119,7 @@ export function buildApartment(evening = false): Place {
     root: b.root,
     colliders: b.colliders,
     bounds: { x1: -20.6, z1: -3.6, x2: 19.6, z2: 5.8 },
-    start: { x: -2, z: 1.0, facing: Math.PI },
+    start: { x: -2, z: -.25, facing: Math.PI },
     spots: {
       neighbor: { x: -9.2, z: -2.4, facing: 0.4 },
       fruit: { x: -18, z: -2.1, facing: 0 },
@@ -148,12 +148,41 @@ function ball3(x: number, z: number, color: number, scale = 1) {
 function bike(x: number, z: number, color: number) {
   const g = group({ x, z, ry: 0.1 });
   for (const dz of [-0.5, 0.5]) {
-    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 6, 20), mat(0x1f2937));
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.318, 0.022, 8, 40), mat(0x242424));
     wheel.rotation.y = Math.PI / 2;
     wheel.position.set(0, 0.34, dz);
     g.add(wheel);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.293,.009,6,40),mat(0xa5a5a5));
+    rim.rotation.y=Math.PI/2;
+    rim.position.copy(wheel.position);
+    g.add(rim);
   }
-  g.add(box(0.05, 0.05, 1.0, color, { y: 0.55 }), box(0.3, 0.06, 0.15, 0x111827, { y: 0.85, z: -0.2 }), box(0.5, 0.05, 0.05, 0x374151, { y: 0.9, z: 0.45 }), box(0.32, 0.22, 0.26, 0x9ca3af, { y: 0.75, z: 0.62 }));
+  const wire:number[]=[];
+  for(const dz of [-.5,.5]) for(let i=0;i<24;i++) {
+    const a=i*Math.PI/12;
+    wire.push(0,.34,dz,0,.34+.293*Math.sin(a),dz+.293*Math.cos(a));
+  }
+  for(let i=0;i<=10;i++) {
+    const x=.032*i-.16;
+    for(const dz of [.49,.75]) wire.push(x,.73,dz,x,.95,dz);
+    for(const side of [-.16,.16]) wire.push(side,.73,.49+i*.026,side,.95,.49+i*.026);
+  }
+  for(const y of [.73,.84,.94,.95]) for(const s of [-1,1]) {
+    wire.push(-.16,y,.62+s*.13,.16,y,.62+s*.13,s*.16,y,.49,s*.16,y,.75);
+  }
+  const lines=new THREE.BufferGeometry();
+  lines.setAttribute('position',new THREE.Float32BufferAttribute(wire,3));
+  const spokes=new THREE.LineBasicMaterial({color:0x4c5054,transparent:true,opacity:.68});
+  spokes.userData.japan=true;
+  g.add(new THREE.LineSegments(lines,spokes));
+  for(const [z1,y1,z2,y2] of [[-.5,.34,-.12,.3],[-.5,.34,-.2,.7],[-.12,.3,-.24,.86],
+    [-.12,.3,.39,.67],[-.19,.58,.39,.74],[.5,.34,.34,1.02]]) {
+    const tube=box(.031,Math.hypot(z2-z1,y2-y1),.031,color,{round:.012});
+    tube.position.set(0,(y1+y2)/2,(z1+z2)/2);
+    tube.rotation.x=Math.atan2(z2-z1,y2-y1);
+    g.add(tube);
+  }
+  g.add(box(.17,.064,.26,0x211d1c,{y:.85,z:-.23,round:.03}),box(.53,.035,.035,0x303133,{y:1,z:.34,round:.014}));
   return g;
 }
 
